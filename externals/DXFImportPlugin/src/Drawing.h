@@ -121,6 +121,8 @@ public:
 		TiXmlElement * writeXML(TiXmlElement * element) const;
 		void readXML(const TiXmlElement * element);
 
+		/*! True, if the insert lies in paper space (a layout sheet), not in model space (not serialized). */
+		bool					m_paperSpace = false;
 		QString					m_currentBlockName;		// name of block
 		QString					m_parentBlockName;		// name of block
 
@@ -136,6 +138,9 @@ public:
 		double					m_angle = 0.0;			// angle of rotation
 
 		IBKMK::Vector2D			m_insertionPoint;		// insertion point
+
+		/*! Layer of the insert. Block entities on layer "0" are shown on this layer (as in AutoCAD). */
+		QString					m_layerName;
 	};
 
 
@@ -233,6 +238,8 @@ public:
 			by a block and according insert. If true the object shall not be written.
 		*/
 		bool										m_isInsertObject = false;
+		/*! True, if the object lies in paper space (a layout sheet), not in model space (not serialized). */
+		bool										m_paperSpace = false;
 
 	protected:
 		/*! Flag to indictate recalculation of points. */
@@ -550,6 +557,13 @@ public:
 
 	/*! Generates all inserting geometries. */
 	void generateInsertGeometries(unsigned int nextId);
+
+	/*! Removes all objects and inserts of paper space (layout sheets: frames, title blocks, viewports
+		at sheet scale), if the drawing has model space content. If everything was drawn in paper space,
+		nothing is removed. Must be called before updateParents().
+		\return Number of removed objects and inserts.
+	*/
+	unsigned int removePaperSpaceObjects();
 
 	/*! All drawing geometries are going to be updated. */
 	void updateAllGeometries();

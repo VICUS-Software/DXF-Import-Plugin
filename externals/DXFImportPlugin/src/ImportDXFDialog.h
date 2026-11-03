@@ -15,6 +15,8 @@
 #include <drw_objects.h>
 #include <drw_base.h>
 
+#include <map>
+
 
 namespace Ui {
 class ImportDXFDialog;
@@ -128,6 +130,24 @@ class DRW_InterfaceImpl : public DRW_Interface {
 	double				*m_dxfScalingFactor = nullptr;
 
 	std::string			*m_dxfScalingUnit = nullptr;
+
+	/*! Font attributes of a text style, used to measure text widths for MTEXT word wrapping
+		and alignment the way the CAD program does. */
+	struct TextStyleFont {
+		QString			m_family = "Arial";
+		bool			m_bold = false;
+		bool			m_italic = false;
+		/*! Width factor of the text style (DXF code 41). */
+		double			m_widthFactor = 1.0;
+	};
+
+	/*! True, if the entity is a paper space entity (layout sheet), i.e. not part of a block definition. */
+	bool inPaperSpace(const DRW_Entity &entity) const {
+		return m_activeBlock == nullptr && entity.space == DRW::PaperSpace;
+	}
+
+	/*! Text styles by lower case style name. */
+	std::map<std::string, TextStyleFont>	m_textStyles;
 
 public :
 
