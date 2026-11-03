@@ -26,49 +26,12 @@ bool DXFImportPlugin::import(QWidget * parent, QString& projectText) {
 
 	QString filename = QFileDialog::getOpenFileName(
 				parent,
-				tr("Select DXF file"),
+				tr("Select DXF/DWG file"),
 				m_dxfFileName,
-				tr("DXF files (*.dxf);;All files (*.*)"), nullptr );
+				tr("CAD files (*.dxf *.dwg);;DXF files (*.dxf);;DWG files (*.dwg);;All files (*.*)"), nullptr );
 
 	if (filename.isEmpty())
 		return false;
-
-//	// convert to dxf ?
-//	if (filename.endsWith(".dwg")) {
-
-//		int response = QMessageBox::question(parent, tr("File conversion"), tr("Do you want to convert the dwg-file to dxf-format with SIM-VICUS?"), tr("Convert with SIM-VICUS"), tr("Cancel, I will convert it myself"));
-//		if (response != QMessageBox::AcceptRole)
-//			return false;
-
-//		unsigned int exitCode = 0;
-//		bool success = false;
-////		QProgressDialog dlg(tr("Running test-init on NANDRAD project"), tr("Cancel"), 0, 0, parent);
-////		dlg.setMinimumDuration(0);
-////		dlg.setParent(parent);
-////		dlg.show();
-////		qApp->processEvents();
-
-//		// create cmd line
-//		QFileInfo fileInfo(filename);
-//		QDir dir = fileInfo.dir();
-//		QString dxfFileName = dir.absoluteFilePath(fileInfo.baseName() + ".dxf");
-
-//		QStringList commandLineArgs;
-//		commandLineArgs << filename << dxfFileName;
-
-//		QProcess p;
-//		p.start("plugins/DXFImport/dwg2dxf.exe", commandLineArgs);
-//		p.waitForFinished(10000);
-//		exitCode = (unsigned int)p.exitCode();
-//		success = p.exitStatus() == 0 && exitCode == 0;
-
-//		if (!success) {
-//			QMessageBox::critical(parent, tr("Conversion Error"), tr("Could not convert dwg file to dxf format! You may try to export a dxf file directly from your CAD software!"));
-//			return false;
-//		}
-
-//		filename = dxfFileName;
-//	}
 
 	QFile f1(filename);
 	if (!f1.exists()) {
@@ -131,11 +94,11 @@ bool DXFImportPlugin::import(QWidget * parent, QString& projectText) {
 
 
 QString DXFImportPlugin::title() const {
-	return tr("Import DXF file");
+	return tr("Import DXF/DWG file");
 }
 
 QString DXFImportPlugin::importMenuCaption() const {
-	return tr("DXF file ...");
+	return tr("DXF/DWG file ...");
 }
 
 void DXFImportPlugin::setLanguage(QString langId, QString appname) {

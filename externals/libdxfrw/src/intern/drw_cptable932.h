@@ -5,8 +5,8 @@
 
 //first entry in this table are 0xA1
 #define CPOFFSET932 0xFEC0
-//#define CP1LENGHT932 63
-#define CPLENGHT932 7724
+//#define CP1LENGTH932 63
+#define CPLENGTH932 7724
 #define NOTFOUND932 0x30FB
 
 //Table 932 one byte are
@@ -7809,4 +7809,4 @@ static const int DRW_DoubleTable932[][2] = {
     {0xFC4A, 0x9E19}, //7723 #CJK UNIFIED IDEOGRAPH
     {0xFC4B, 0x9ED1}  //7724 #CJK UNIFIED IDEOGRAPH
 };
-#endif // DRW_CPTABLE932_H
+#endif

@@ -10,6 +10,7 @@
 #include <IBK_Line.h>
 
 #include <libdxfrw.h>
+#include <libdwgr.h>
 #include <drw_interface.h>
 #include <drw_objects.h>
 #include <drw_base.h>
@@ -72,7 +73,8 @@ private slots:
 	void on_checkBoxCustomOrigin_toggled(bool checked);
 
 private:
-	/*! Read a specified dxf file.
+	/*! Read a specified dxf or dwg file (selected by file extension).
+		Throws an IBK::Exception with the libdxfrw error description if reading fails.
 		\param drawing VICUS Drawing, where all primitives are added
 		\param fname Filename that will be read
 		\returns true if reading has been successful
@@ -246,6 +248,12 @@ public :
 	/** Called for every ordinate dimension entity. */
 	void addDimOrdinate(const DRW_DimOrdinate *data) override;
 
+	/** Called for every arc length dimension entity. */
+	void addDimArc(const DRW_DimArc *data) override;
+
+	/** Called for every plot settings object. */
+	void addPlotSettings(const DRW_PlotSettings *data) override;
+
 	/** Called for every leader start. */
 	void addLeader(const DRW_Leader *data) override;
 
@@ -273,6 +281,7 @@ public :
 	void writeTextstyles() override;
 	void writeVports() override;
 	void writeDimstyles() override;
+	void writeObjects() override;
 	void writeAppId() override;
 
 };

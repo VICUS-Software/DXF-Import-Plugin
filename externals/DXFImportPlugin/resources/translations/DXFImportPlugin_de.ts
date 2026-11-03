@@ -4,34 +4,34 @@
 <context>
     <name>DXFImportPlugin</name>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="32"/>
-        <source>Select DXF file</source>
-        <translation>DXF Datei auswählen</translation>
+        <location filename="../../src/DXFImportPlugin.cpp" line="29"/>
+        <source>Select DXF/DWG file</source>
+        <translation>DXF/DWG-Datei auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="34"/>
-        <source>DXF files (*.dxf);;All files (*.*)</source>
-        <translation>DXF Dateien (*.dxf);;All Dateien (*.*)</translation>
+        <location filename="../../src/DXFImportPlugin.cpp" line="31"/>
+        <source>CAD files (*.dxf *.dwg);;DXF files (*.dxf);;DWG files (*.dwg);;All files (*.*)</source>
+        <translation>CAD-Dateien (*.dxf *.dwg);;DXF-Dateien (*.dxf);;DWG-Dateien (*.dwg);;Alle Dateien (*.*)</translation>
     </message>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="80"/>
+        <location filename="../../src/DXFImportPlugin.cpp" line="77"/>
         <source>File not found</source>
         <translation>Datei nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="81"/>
+        <location filename="../../src/DXFImportPlugin.cpp" line="78"/>
         <source>The file &apos;%1&apos; does not exist or cannot be accessed.</source>
         <translation>Die Datei &apos;%1&apos; existiert nicht oder konnte nicht gefunden werden.</translation>
     </message>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="137"/>
-        <source>Import DXF file</source>
-        <translation>DXF Import</translation>
+        <location filename="../../src/DXFImportPlugin.cpp" line="134"/>
+        <source>Import DXF/DWG file</source>
+        <translation>DXF/DWG Import</translation>
     </message>
     <message>
-        <location filename="../../src/DXFImportPlugin.cpp" line="141"/>
-        <source>DXF file ...</source>
-        <translation>DXF Datei ...</translation>
+        <location filename="../../src/DXFImportPlugin.cpp" line="138"/>
+        <source>DXF/DWG file ...</source>
+        <translation>DXF/DWG-Datei ...</translation>
     </message>
     <message>
         <source>Import DXF file ...</source>
@@ -51,9 +51,8 @@
         <translation>zeige detaillierte Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.ui" line="137"/>
         <source>Convert DXF-File</source>
-        <translation>Konvertiere DXF Datei</translation>
+        <translation type="vanished">Konvertiere DXF Datei</translation>
     </message>
     <message>
         <location filename="../../src/ImportDXFDialog.ui" line="36"/>
@@ -74,6 +73,16 @@
         <location filename="../../src/ImportDXFDialog.ui" line="86"/>
         <source>Move drawing to center</source>
         <translation>Zeichnung zu Mittelpunkt verschieben</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.ui" line="137"/>
+        <source>Convert DXF</source>
+        <translation>DXF konvertieren</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.ui" line="180"/>
+        <source>Import DXF</source>
+        <translation>DXF importieren</translation>
     </message>
     <message>
         <source>Specify custom origin:</source>
@@ -104,42 +113,41 @@
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.ui" line="180"/>
         <source>Import drawings to project</source>
-        <translation>Zeichnungen in Projekt importieren</translation>
+        <translation type="vanished">Zeichnungen in Projekt importieren</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="26"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="24"/>
         <source>Import DXF Drawing</source>
         <translation>DXF Zeichnung importieren</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="28"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="26"/>
         <source>Drawing</source>
         <translation>Zeichnung</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="32"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="30"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="33"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="31"/>
         <source>Meter</source>
         <translation>Meter</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="34"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="32"/>
         <source>Decimeter</source>
         <translation>Dezimeter</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="35"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="33"/>
         <source>Centimeter</source>
         <translation>Centimeter</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="36"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="34"/>
         <source>Millimeter</source>
         <translation>Millimeter</translation>
     </message>
@@ -159,14 +167,63 @@
         <translation>Bitte geben Sie einen Namen ein!</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="109"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="110"/>
         <source>DXF Conversion</source>
         <translation>DXF Konvertierung</translation>
     </message>
     <message>
-        <location filename="../../src/ImportDXFDialog.cpp" line="109"/>
+        <location filename="../../src/ImportDXFDialog.cpp" line="110"/>
         <source>File %1 does not exist.</source>
         <translation>Datei %1 existiert nicht.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="227"/>
+        <source>Choose scaling factor</source>
+        <translation>Skalierungsfaktor wählen</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="228"/>
+        <source>Scaling factor from header does not match auto-determined scale factor.
+Choose the scaling factor to use:</source>
+        <translation>Der Skalierungsfaktor aus dem Header stimmt nicht mit dem automatisch ermittelten Skalierungsfaktor überein.
+Bitte wählen Sie den zu verwendenden Skalierungsfaktor:</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="235"/>
+        <source>Auto-determinded: %1
+(%2 to Meters)
+Widht: %3 m
+Height: %4 m</source>
+        <translation>Automatisch ermittelt: %1
+(%2 zu Meter)
+Breite: %3 m
+Höhe: %4 m</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="240"/>
+        <source>DXF: %1
+(%2 to Meters)
+Widht: %3 m
+Height: %4 m</source>
+        <translation>DXF: %1
+(%2 zu Meter)
+Breite: %3 m
+Höhe: %4 m</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="285"/>
+        <source>Could not import DXF file.</source>
+        <translation>DXF Datei konnte nicht importiert werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="303"/>
+        <source>DXF-Import</source>
+        <translation>DXF-Import</translation>
+    </message>
+    <message>
+        <location filename="../../src/ImportDXFDialog.cpp" line="303"/>
+        <source>DXF import successful. If the scaling factor is not set correctly, you can adjust it by double-clicking the DXF node in the left navigation tree.</source>
+        <translation>DXF-Import erfolgreich. Falls der Skalierungsfaktor nicht korrekt eingestellt ist, können Sie ihn anpassen, indem Sie in der linken Navigationsstruktur auf den DXF-Knoten doppelklicken.</translation>
     </message>
 </context>
 </TS>

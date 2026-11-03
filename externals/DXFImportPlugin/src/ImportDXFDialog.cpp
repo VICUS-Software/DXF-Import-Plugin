@@ -4,8 +4,12 @@
 #include <QMessageBox>
 #include <QFileInfo>
 #include <QTimer>
+#include <QFont>
+#include <QFontMetricsF>
 
 #include <regex>
+#include <cmath>
+#include <clocale>
 
 #include <IBK_physics.h>
 #include <IBK_messages.h>
@@ -353,12 +357,79 @@ void ImportDXFDialog::updateImportButtonEnabledState() {
 }
 
 
-bool ImportDXFDialog::readDxfFile(Drawing &drawing, const QString &fname) {
-	DRW_InterfaceImpl drwIntImpl(&drawing, &m_dxfScalingFactor, &m_dxfScalingUnit, m_nextId);
-	//	dxfRW dxf(fname.toStdString().c_str());
-	dxfRW dxf(fname.toStdString());
+/*! Returns a human readable description of a libdxfrw error code. */
+static const char * drwErrorText(DRW::error err) {
+	switch (err) {
+		case DRW::BAD_NONE				: return "no error";
+		case DRW::BAD_OPEN				: return "file could not be opened";
+		case DRW::BAD_VERSION			: return "unsupported file version";
+		case DRW::BAD_READ_METADATA		: return "error reading metadata";
+		case DRW::BAD_READ_FILE_HEADER	: return "error reading file header";
+		case DRW::BAD_READ_HEADER		: return "error reading header variables";
+		case DRW::BAD_READ_HANDLES		: return "error reading object map";
+		case DRW::BAD_READ_CLASSES		: return "error reading classes";
+		case DRW::BAD_READ_TABLES		: return "error reading tables";
+		case DRW::BAD_READ_BLOCKS		: return "error reading blocks";
+		case DRW::BAD_READ_ENTITIES		: return "error reading entities";
+		case DRW::BAD_READ_OBJECTS		: return "error reading objects";
+		case DRW::BAD_READ_SECTION		: return "error reading sections";
+		case DRW::BAD_CODE_PARSED		: return "invalid group code data";
+		default							: return "unknown error";
+	}
+}
 
-	bool success = dxf.read(&drwIntImpl, false);
+
+/*! Sets the numeric C locale for its lifetime and restores the previous one afterwards.
+	libdxfrw parses numbers with std::strtod, which depends on LC_NUMERIC: with e.g. a German
+	locale (set by QApplication from the environment) "0.5" cannot be parsed and reading fails.
+*/
+class NumericCLocaleGuard {
+public:
+	NumericCLocaleGuard() {
+		const char * current = std::setlocale(LC_NUMERIC, nullptr);
+		if (current != nullptr)
+			m_previous = current;
+		std::setlocale(LC_NUMERIC, "C");
+	}
+	~NumericCLocaleGuard() {
+		if (!m_previous.empty())
+			std::setlocale(LC_NUMERIC, m_previous.c_str());
+	}
+private:
+	std::string m_previous;
+};
+
+
+bool ImportDXFDialog::readDxfFile(Drawing &drawing, const QString &fname) {
+	FUNCID(ImportDXFDialog::readDxfFile);
+
+	NumericCLocaleGuard localeGuard;
+
+	DRW_InterfaceImpl drwIntImpl(&drawing, &m_dxfScalingFactor, &m_dxfScalingUnit, m_nextId);
+	const std::string fileName = fname.toStdString();
+
+	bool success;
+	DRW::error err;
+	const bool isDwg = fname.endsWith(".dwg", Qt::CaseInsensitive);
+	if (isDwg) {
+		dwgRW dwg(fileName.c_str());
+		success = dwg.read(&drwIntImpl, false);
+		err = dwg.getError();
+	}
+	else {
+		dxfRW dxf(fileName.c_str());
+		success = dxf.read(&drwIntImpl, false);
+		err = dxf.getError();
+		if (dxf.skippedObjectCount() > 0)
+			IBK::IBK_Message(IBK::FormatString("%1 object(s) in the OBJECTS section of '%2' could not be read and were skipped "
+											   "(not relevant for the drawing geometry).")
+							 .arg(dxf.skippedObjectCount()).arg(fileName), IBK::MSG_WARNING, FUNC_ID);
+	}
+
+	if (!success)
+		throw IBK::Exception(IBK::FormatString("Could not read %1 file '%2': %3.")
+							 .arg(isDwg ? "DWG" : "DXF").arg(fileName).arg(drwErrorText(err)), FUNC_ID);
+
 	return success;
 }
 
@@ -376,8 +447,13 @@ void ImportDXFDialog::fixFonts() {
 	double HEIGHT = 15;
 
 	for (Drawing::Text &text : m_drawing.m_texts) {
-		if (text.m_height > HEIGHT)
+		if (text.m_height > HEIGHT) {
 			text.m_height *= 0.1;
+			// lines of multi-line texts: shrink the line offsets as well, so that the
+			// text block keeps its layout around the MTEXT insertion point
+			if (text.m_hasAnchorPoint)
+				text.m_basePoint = text.m_anchorPoint + 0.1 * (text.m_basePoint - text.m_anchorPoint);
+		}
 	}
 	for (Drawing::LinearDimension &linDem : m_drawing.m_linearDimensions) {
 		if (linDem.m_style->m_textHeight > HEIGHT)
@@ -942,7 +1018,11 @@ void DRW_InterfaceImpl::addSolid(const DRW_Solid& data){
 }
 
 
-std::string replaceFormatting(const std::string &str) {
+/*! Removes MTEXT inline formatting codes from the string.
+	If keepLineBreaks is true, paragraph breaks (\P) and column breaks (\N) are converted to '\n',
+	otherwise they are replaced by a space.
+*/
+std::string replaceFormatting(const std::string &str, bool keepLineBreaks) {
 	std::string replaced = str;
 
 	try {
@@ -953,11 +1033,17 @@ std::string replaceFormatting(const std::string &str) {
 					std::string(1, '\x1A')
 					);
 
-		// 1) Replace DXF paragraph breaks and real newlines/tabs with a space
+		// 1) Replace real newlines/tabs with a space, DXF paragraph and column breaks with
+		//    a newline (multi-line mode) or a space
 		replaced = std::regex_replace(
 					replaced,
-					std::regex(R"(\\P|\n|\t)"),
+					std::regex(R"(\n|\t)"),
 					" "
+					);
+		replaced = std::regex_replace(
+					replaced,
+					std::regex(R"(\\[PN])"),
+					keepLineBreaks ? "\n" : " "
 					);
 
 		// 2) Drop \pt...; positioning codes (present in your DXF)
@@ -967,30 +1053,29 @@ std::string replaceFormatting(const std::string &str) {
 					""
 					);
 
-		// 3) TRUE stacked fractions: \Snum/den; or \Snum#den; or \Snum^den;
+		// 3) Superscript digits: map \S0^ ; ... \S9^ ; to Unicode ⁰¹²³⁴⁵⁶⁷⁸⁹
+		//    (used e.g. for "m²" and for German dimensions like "2,19⁵");
+		//    must run before the stacked fractions, otherwise "\S2^ ;" is converted to "2/ "
+		{
+			static const char * const SUPERSCRIPT_DIGITS[10] = {
+				"\xE2\x81\xB0", "\xC2\xB9", "\xC2\xB2", "\xC2\xB3", "\xE2\x81\xB4",
+				"\xE2\x81\xB5", "\xE2\x81\xB6", "\xE2\x81\xB7", "\xE2\x81\xB8", "\xE2\x81\xB9"
+			};
+			for (int digit = 0; digit < 10; ++digit) {
+				replaced = std::regex_replace(
+							replaced,
+							std::regex("\\\\S" + std::to_string(digit) + "\\^ *;"),
+							SUPERSCRIPT_DIGITS[digit]
+							);
+			}
+		}
+
+		// 4) TRUE stacked fractions: \Snum/den; or \Snum#den; or \Snum^den;
 		//    -> "num/den"
 		replaced = std::regex_replace(
 					replaced,
 					std::regex(R"(\\S([^/#\^;]+)[/#\^]([^;]+);)"),
 					"$1/$2"
-					);
-
-		// 4) Superscripts: map \S1^  ;, \S2^  ;, \S3^  ; to Unicode ¹²³
-		//    (used e.g. for "m²" in your DXF)
-		replaced = std::regex_replace(
-					replaced,
-					std::regex(R"(\\S1\^ *;)"),
-					"\xC2\xB9"   // ¹
-					);
-		replaced = std::regex_replace(
-					replaced,
-					std::regex(R"(\\S2\^ *;)"),
-					"\xC2\xB2"   // ²
-					);
-		replaced = std::regex_replace(
-					replaced,
-					std::regex(R"(\\S3\^ *;)"),
-					"\xC2\xB3"   // ³
 					);
 
 		// 5) Remove any remaining \S...; (baseline shifts etc.)
@@ -1003,15 +1088,24 @@ std::string replaceFormatting(const std::string &str) {
 		// 6) Remove stray slash after superscript (e.g. "m²/")
 		replaced = std::regex_replace(
 					replaced,
-					std::regex(R"((\xC2\xB9|\xC2\xB2|\xC2\xB3)/)"),
+					std::regex(R"((\xC2[\xB9\xB2\xB3]|\xE2\x81[\xB0\xB4-\xB9])/)"),
 					"$1"
+					);
+
+		// 6b) Alignment code \A0..\A2: some CAD programs omit the terminating ';' (e.g. "\A1{"),
+		//     which step 7 would not remove completely (leaving the digit)
+		replaced = std::regex_replace(
+					replaced,
+					std::regex(R"(\\A[012];?)"),
+					""
 					);
 
 		// 7) Strip inline formatting codes like \A, \C, \F, \H, \L, \O, \Q, \T, \W
 		//    with or without argument blocks: \C1;  \H0.7x;  \L  etc.
+		//    (argument blocks never span line breaks)
 		replaced = std::regex_replace(
 					replaced,
-					std::regex(R"(\\[ACcFfHLlOopQTW](?:[^\\;]*;)?)"),
+					std::regex(R"(\\[ACcFfHLlOopQTW](?:[^\\;\n]*;)?)"),
 					""
 					);
 
@@ -1057,31 +1151,137 @@ std::string replaceFormatting(const std::string &str) {
 
 
 
-void DRW_InterfaceImpl::addMText(const DRW_MText& data){
-	Drawing::Text newText;
-	newText.m_text = QString::fromStdString(replaceFormatting(data.text));
-	newText.m_basePoint = IBKMK::Vector2D(data.basePoint.x, data.basePoint.y);
-	newText.m_zPosition = m_drawing->m_zCounter;
-	m_drawing->m_zCounter++;
-	newText.m_id = (*m_nextId)++;
-	if (m_activeBlock != nullptr) {
-		newText.m_blockName = m_activeBlock->m_name;
-		// newText.m_basePoint -= m_activeBlock->m_basePoint;
+/*! Splits a paragraph into lines whose width does not exceed maxWidth (in drawing units).
+	Text width is estimated with the font metrics given, scaled by unitScale (drawing units per font unit).
+	A single word wider than maxWidth is kept on a line of its own. If maxWidth <= 0, no wrapping is done.
+*/
+static std::vector<QString> wrapParagraph(const QString &paragraph, double maxWidth,
+										  const QFontMetricsF &fm, double unitScale)
+{
+	std::vector<QString> lines;
+	if (maxWidth <= 0 || paragraph.isEmpty()) {
+		lines.push_back(paragraph);
+		return lines;
 	}
 
-	newText.m_lineWeight = DRW_LW_Conv::lineWidth2dxfInt(data.lWeight);
-	newText.m_layerName = QString::fromStdString(data.layer);
-	newText.m_height = data.height;
-	newText.m_alignment = data.alignH == DRW_Text::HCenter ? Qt::AlignHCenter : Qt::AlignLeft;
-	newText.m_rotationAngle = data.angle;
+	QString currentLine;
+	for (const QString &word : paragraph.split(' ')) {
+		if (word.isEmpty())
+			continue;
+		QString candidate = currentLine.isEmpty() ? word : currentLine + ' ' + word;
+		if (!currentLine.isEmpty() && fm.horizontalAdvance(candidate) * unitScale > maxWidth) {
+			lines.push_back(currentLine);
+			currentLine = word;
+		}
+		else
+			currentLine = candidate;
+	}
+	lines.push_back(currentLine);
+	return lines;
+}
+
+
+void DRW_InterfaceImpl::addMText(const DRW_MText& data){
+	// MTEXT is split into one Text object per line, since VICUS renders texts single-lined.
+
+	// remove inline formatting, keep paragraph breaks as '\n'
+	const QString formatted = QString::fromStdString(replaceFormatting(data.text, true));
+
+	// font used for estimating text widths, same as used for rendering in VICUS;
+	// DXF text height corresponds to the cap height
+	QFont font("Arial");
+	font.setPointSize(18);
+	QFontMetricsF fm(font);
+	double capHeight = fm.capHeight();
+	if (capHeight <= 0)
+		capHeight = 0.7 * fm.ascent();
+	const double height = data.height;
+	const double unitScale = height / capHeight;
+
+	// paragraphs -> lines, wrapped at the reference rectangle width (code 41)
+	std::vector<QString> lines;
+	for (QString paragraph : formatted.split('\n')) {
+		paragraph = paragraph.trimmed();
+		for (const QString &line : wrapParagraph(paragraph, data.widthscale, fm, unitScale))
+			lines.push_back(line);
+	}
+	// remove trailing empty lines (keep empty lines in between, they contribute to the line spacing)
+	while (!lines.empty() && lines.back().isEmpty())
+		lines.pop_back();
+	if (lines.empty())
+		return;
+
+	// rotation angle in degrees: the x-axis direction (code 11) takes precedence, otherwise
+	// code 50 is used, which for MTEXT is given in radians
+	double angleDeg;
+	if (data.secPoint.x != 0.0 || data.secPoint.y != 0.0)
+		angleDeg = std::atan2(data.secPoint.y, data.secPoint.x) * 180.0 / IBK::PI;
+	else
+		angleDeg = data.angle * 180.0 / IBK::PI;
+	const double angleRad = angleDeg * IBK::PI / 180.0;
+	const IBKMK::Vector2D xDir(std::cos(angleRad), std::sin(angleRad));
+	const IBKMK::Vector2D yDir(-std::sin(angleRad), std::cos(angleRad));
+
+	// attachment point (code 71): 1..3 top, 4..6 middle, 7..9 bottom / left, center, right
+	int attachment = data.textgen;
+	if (attachment < DRW_MText::TopLeft || attachment > DRW_MText::BottomRight)
+		attachment = DRW_MText::TopLeft;
+	const int column = (attachment - 1) % 3; // 0 left, 1 center, 2 right
+	const int row	 = (attachment - 1) / 3; // 0 top, 1 middle, 2 bottom
+
+	// line spacing: AutoCAD uses 5/3 of the text height for spacing factor 1 (code 44)
+	const double spacingFactor = data.interlin > 0 ? data.interlin : 1.0;
+	const double lineSpacing = 5.0 / 3.0 * height * spacingFactor;
+	const unsigned int lineCount = (unsigned int)lines.size();
+	const double blockHeight = height + (lineCount - 1) * lineSpacing;
+
+	// baseline of the first line relative to the insertion point
+	double firstBaseline = -height;
+	if (row == 1)
+		firstBaseline += 0.5 * blockHeight;
+	else if (row == 2)
+		firstBaseline += blockHeight;
+
+	const IBKMK::Vector2D anchor(data.basePoint.x, data.basePoint.y);
 
 	/* value 256 means use defaultColor, value 7 is black */
-	if(!(data.color == 256 || data.color == 7))
-		newText.m_color = QColor(DRW::dxfColors[data.color][0], DRW::dxfColors[data.color][1], DRW::dxfColors[data.color][2]);
-	else
-		newText.m_color = QColor();
+	QColor color;
+	if (!(data.color == 256 || data.color == 7))
+		color = QColor(DRW::dxfColors[data.color][0], DRW::dxfColors[data.color][1], DRW::dxfColors[data.color][2]);
 
-	m_drawing->m_texts.push_back(newText);
+	for (unsigned int i = 0; i < lineCount; ++i) {
+		const QString &line = lines[i];
+		if (line.isEmpty())
+			continue;
+
+		double xOffset = 0.0;
+		if (column != 0) {
+			double lineWidth = fm.horizontalAdvance(line) * unitScale;
+			xOffset = column == 1 ? -0.5 * lineWidth : -lineWidth;
+		}
+		const double yOffset = firstBaseline - i * lineSpacing;
+
+		Drawing::Text newText;
+		newText.m_text = line;
+		newText.m_basePoint = anchor + xOffset * xDir + yOffset * yDir;
+		newText.m_anchorPoint = anchor;
+		newText.m_hasAnchorPoint = true;
+		newText.m_zPosition = m_drawing->m_zCounter;
+		m_drawing->m_zCounter++;
+		newText.m_id = (*m_nextId)++;
+		if (m_activeBlock != nullptr)
+			newText.m_blockName = m_activeBlock->m_name;
+
+		newText.m_lineWeight = DRW_LW_Conv::lineWidth2dxfInt(data.lWeight);
+		newText.m_layerName = QString::fromStdString(data.layer);
+		newText.m_height = height;
+		// horizontal alignment is already contained in the base point
+		newText.m_alignment = Qt::AlignLeft;
+		newText.m_rotationAngle = angleDeg;
+		newText.m_color = color;
+
+		m_drawing->m_texts.push_back(newText);
+	}
 }
 
 void DRW_InterfaceImpl::addText(const DRW_Text& data){
@@ -1220,6 +1420,8 @@ void DRW_InterfaceImpl::addDimDiametric(const DRW_DimDiametric */*data*/){}
 void DRW_InterfaceImpl::addDimAngular(const DRW_DimAngular */*data*/){}
 void DRW_InterfaceImpl::addDimAngular3P(const DRW_DimAngular3p */*data*/){}
 void DRW_InterfaceImpl::addDimOrdinate(const DRW_DimOrdinate */*data*/){}
+void DRW_InterfaceImpl::addDimArc(const DRW_DimArc */*data*/){}
+void DRW_InterfaceImpl::addPlotSettings(const DRW_PlotSettings */*data*/){}
 void DRW_InterfaceImpl::addLeader(const DRW_Leader */*data*/){}
 void DRW_InterfaceImpl::addHatch(const DRW_Hatch */*data*/){}
 
@@ -1239,6 +1441,7 @@ void DRW_InterfaceImpl::writeLayers(){}
 void DRW_InterfaceImpl::writeTextstyles(){}
 void DRW_InterfaceImpl::writeVports(){}
 void DRW_InterfaceImpl::writeDimstyles(){}
+void DRW_InterfaceImpl::writeObjects(){}
 void DRW_InterfaceImpl::writeAppId(){}
 
 

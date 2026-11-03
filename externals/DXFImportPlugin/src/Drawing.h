@@ -468,6 +468,14 @@ public:
 		Qt::Alignment		m_alignment;
 		/*! Text */
 		QString				m_text;
+
+		/*! Insertion point of the MTEXT entity this text line was generated from (not serialized).
+			Multi-line texts are split into one Text per line, each line's base point is offset relative to
+			this anchor. Needed to scale the line offsets together with the text height (see fixFonts()).
+			Only valid if m_hasAnchorPoint is true. */
+		IBKMK::Vector2D		m_anchorPoint;
+		/*! True, if m_anchorPoint is set (i.e. text is a line of a multi-line text). */
+		bool				m_hasAnchorPoint = false;
 	};
 
 
