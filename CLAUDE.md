@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-DXFImportPlugin is a Qt-based plugin for importing DXF (AutoCAD Drawing Exchange Format) files into SIM-VICUS, a building and district energy simulation tool. It uses the Qt Plugin System (`Q_PLUGIN_METADATA` / `SVImportPluginInterface`). Current version: 1.4.0.
+DXFImportPlugin is a Qt-based plugin for importing DXF (AutoCAD Drawing Exchange Format) and DWG files into SIM-VICUS, a building and district energy simulation tool. It uses the Qt Plugin System (`Q_PLUGIN_METADATA` / `SVImportPluginInterface`). Current version: 1.4.0.
 
 ## Build Commands
 
@@ -67,7 +67,7 @@ The host app (SIM-VICUS) loads this plugin at runtime, calls `setLanguage()` for
 ### Vendored Dependencies (`externals/`)
 | Library | Purpose |
 |---------|---------|
-| **libdxfrw** | DXF/DWG reader/writer (callback-based) |
+| **libdxfrw** | DXF/DWG reader/writer (callback-based), vendored from LibreCAD (commit in its CMakeLists.txt) with a local UTF-8 file-open patch ("VICUS patch"); its number parsing depends on `LC_NUMERIC`, so reads run under a C-locale guard in `ImportDXFDialog::readDxfFile` |
 | **IBK** | Core utilities (message handling, string conversion) |
 | **IBKMK** | Math kernel (3D vectors, line/polygon operations) |
 | **QtExt** | Qt extensions (custom widgets, language handling) |

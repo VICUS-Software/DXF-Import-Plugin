@@ -2,6 +2,7 @@
 **  libDXFrw - Library to read/write DXF files (ascii & binary)              **
 **                                                                           **
 **  Copyright (C) 2011-2015 José F. Soriano, rallazz@gmail.com               **
+**  Copyright (C) 2026 LibreCAD (librecad.org)                                **
 **                                                                           **
 **  This library is free software, licensed under the terms of the GNU       **
 **  General Public License as published by the Free Software Foundation,     **
@@ -13,44 +14,23 @@
 #ifndef DWGREADER24_H
 #define DWGREADER24_H
 
-#include <map>
-#include <list>
 #include "drw_textcodec.h"
 #include "dwgbuffer.h"
 #include "dwgreader18.h"
 
 class dwgReader24 : public dwgReader18 {
 public:
-    dwgReader24(std::ifstream *stream, dwgR *p):dwgReader18(stream, p){ }
-    virtual ~dwgReader24(){}
-    bool readFileHeader();
-    bool readDwgHeader(DRW_Header& hdr);
-    bool readDwgClasses();
+    dwgReader24(std::unique_ptr<dwgBuffer> buffer, dwgRW *p)
+        : dwgReader18(std::move(buffer), p) {}
+    bool readFileHeader() override;
+    bool readDwgHeader(DRW_Header& hdr) override;
+    bool readDwgClasses() override;
 //    bool readDwgHandles(){return false;}
 //    bool readDwgTables(){return false;}
-    bool readDwgBlocks(DRW_Interface& intfa){
-        bool ret = true;
-        dwgBuffer dataBuf(objData, uncompSize, &decoder);
-        ret = dwgReader::readDwgBlocks(intfa, &dataBuf);
-        return ret;
-    }
-    virtual bool readDwgEntities(DRW_Interface& intfa){
-        bool ret = true;
-        dwgBuffer dataBuf(objData, uncompSize, &decoder);
-        ret = dwgReader::readDwgEntities(intfa, &dataBuf);
-        return ret;
-    }
-    virtual bool readDwgObjects(DRW_Interface& intfa){
-        bool ret = true;
-        dwgBuffer dataBuf(objData, uncompSize, &decoder);
-        ret = dwgReader::readDwgObjects(intfa, &dataBuf);
-        return ret;
-    }
-
 //    bool readDwgEntity(objHandle& obj, DRW_Interface& intfa){
 //        DRW_UNUSED(obj);
 //        DRW_UNUSED(intfa);
 //        return false;}
 };
 
-#endif // DWGREADER24_H
+#endif

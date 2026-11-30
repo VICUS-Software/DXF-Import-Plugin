@@ -1,4 +1,6 @@
 #include "Drawing.h"
+
+#include <algorithm>
 #include "IBKMK_3DCalculations.h"
 #include "Constants.h"
 
@@ -1510,13 +1512,15 @@ void generateObjectFromInsert(unsigned int &nextId, const Drawing::Block &block,
 void Drawing::transformInsert(QMatrix4x4 trans, const Drawing::Insert &insert, unsigned int &nextId) {
 
 	Q_ASSERT(insert.m_currentBlock != nullptr);
-	IBKMK::Vector2D insertPoint = insert.m_insertionPoint - insert.m_currentBlock->m_basePoint;
-
-	trans.translate(QVector3D(float(insertPoint.m_x),
-							  float(insertPoint.m_y),
+	// world point = insertion point + R * S * (block point - block base point)
+	trans.translate(QVector3D(float(insert.m_insertionPoint.m_x),
+							  float(insert.m_insertionPoint.m_y),
 							  0.0));
 	trans.rotate(float(insert.m_angle/IBK::DEG2RAD), QVector3D(0,0,1)); // Rotation is in degree
 	trans.scale(float(insert.m_xScale), float(insert.m_yScale), 1);
+	trans.translate(QVector3D(float(-insert.m_currentBlock->m_basePoint.m_x),
+							  float(-insert.m_currentBlock->m_basePoint.m_y),
+							  0.0));
 
 	for (const Insert &i : m_inserts) {
 		if (i.m_parentBlock == nullptr)
@@ -1542,6 +1546,42 @@ void Drawing::transformInsert(QMatrix4x4 trans, const Drawing::Insert &insert, u
 void transformPoint(IBKMK::Vector2D &vec, const QMatrix4x4 &trans) {
 	IBKMK::Vector3D v3 = QVector2IBKVector(trans * QVector3D((float)vec.m_x, (float)vec.m_y, 0));
 	vec = v3.point2D();
+}
+
+
+template <typename T>
+static bool hasModelSpaceObjects(const std::vector<T> &objects) {
+	for (const T &o : objects)
+		if (o.m_blockName.isEmpty() && !o.m_paperSpace)
+			return true;
+	return false;
+}
+
+template <typename T>
+static unsigned int removePaperSpace(std::vector<T> &objects) {
+	std::size_t before = objects.size();
+	objects.erase(std::remove_if(objects.begin(), objects.end(),
+								 [](const T &o) { return o.m_paperSpace; }), objects.end());
+	return (unsigned int)(before - objects.size());
+}
+
+unsigned int Drawing::removePaperSpaceObjects() {
+	bool modelSpace = hasModelSpaceObjects(m_points) || hasModelSpaceObjects(m_lines)
+			|| hasModelSpaceObjects(m_polylines) || hasModelSpaceObjects(m_circles)
+			|| hasModelSpaceObjects(m_ellipses) || hasModelSpaceObjects(m_arcs)
+			|| hasModelSpaceObjects(m_solids) || hasModelSpaceObjects(m_texts)
+			|| hasModelSpaceObjects(m_linearDimensions);
+	for (const Insert &insert : m_inserts)
+		if (insert.m_parentBlockName.isEmpty() && !insert.m_paperSpace)
+			modelSpace = true;
+	if (!modelSpace)
+		return 0;
+
+	unsigned int removed = removePaperSpace(m_points) + removePaperSpace(m_lines)
+			+ removePaperSpace(m_polylines) + removePaperSpace(m_circles) + removePaperSpace(m_ellipses)
+			+ removePaperSpace(m_arcs) + removePaperSpace(m_solids) + removePaperSpace(m_texts)
+			+ removePaperSpace(m_linearDimensions) + removePaperSpace(m_inserts);
+	return removed;
 }
 
 
@@ -2119,6 +2159,8 @@ TiXmlElement *Drawing::Insert::writeXML(TiXmlElement *parent) const {
 		e->SetAttribute("yScale", IBK::val2string<double>(m_yScale));
 	if (m_zScale != 1.0)
 		e->SetAttribute("zScale", IBK::val2string<double>(m_zScale));
+	if (!m_layerName.isEmpty())
+		e->SetAttribute("layer", m_layerName.toStdString());
 
 	TiXmlElement::appendSingleAttributeElement(e, "insertionPoint", nullptr, std::string(), m_insertionPoint.toString(PRECISION));
 
@@ -2145,6 +2187,8 @@ void Drawing::Insert::readXML(const TiXmlElement *element) {
 				m_yScale = readPODAttributeValue<double>(element, attrib);
 			else if (attribName == "zScale")
 				m_zScale = readPODAttributeValue<double>(element, attrib);
+			else if (attribName == "layer")
+				m_layerName = QString::fromStdString(attrib->ValueStr());
 
 			attrib = attrib->Next();
 		}

@@ -11,9 +11,12 @@
 #include <IBK_Line.h>
 
 #include <libdxfrw.h>
+#include <libdwgr.h>
 #include <drw_interface.h>
 #include <drw_objects.h>
 #include <drw_base.h>
+
+#include <map>
 
 
 namespace Ui {
@@ -107,7 +110,8 @@ private slots:
 	void on_lineEditCRS_editingFinished();
 
 private:
-	/*! Read a specified dxf file.
+	/*! Read a specified dxf or dwg file (selected by file extension).
+		Throws an IBK::Exception with the libdxfrw error description if reading fails.
 		\param drawing VICUS Drawing, where all primitives are added
 		\param fname Filename that will be read
 		\returns true if reading has been successful
@@ -247,6 +251,24 @@ class DRW_InterfaceImpl : public DRW_Interface {
 
 	double				*m_dxfLongitude = nullptr;
 
+	/*! Font attributes of a text style, used to measure text widths for MTEXT word wrapping
+		and alignment the way the CAD program does. */
+	struct TextStyleFont {
+		QString			m_family = "Arial";
+		bool			m_bold = false;
+		bool			m_italic = false;
+		/*! Width factor of the text style (DXF code 41). */
+		double			m_widthFactor = 1.0;
+	};
+
+	/*! True, if the entity is a paper space entity (layout sheet), i.e. not part of a block definition. */
+	bool inPaperSpace(const DRW_Entity &entity) const {
+		return m_activeBlock == nullptr && entity.space == DRW::PaperSpace;
+	}
+
+	/*! Text styles by lower case style name. */
+	std::map<std::string, TextStyleFont>	m_textStyles;
+
 public :
 
 	/*! C'tor */
@@ -367,6 +389,12 @@ public :
 	/** Called for every ordinate dimension entity. */
 	void addDimOrdinate(const DRW_DimOrdinate *data) override;
 
+	/** Called for every arc length dimension entity. */
+	void addDimArc(const DRW_DimArc *data) override;
+
+	/** Called for every plot settings object. */
+	void addPlotSettings(const DRW_PlotSettings *data) override;
+
 	/** Called for every leader start. */
 	void addLeader(const DRW_Leader *data) override;
 
@@ -394,6 +422,7 @@ public :
 	void writeTextstyles() override;
 	void writeVports() override;
 	void writeDimstyles() override;
+	void writeObjects() override;
 	void writeAppId() override;
 
 };
