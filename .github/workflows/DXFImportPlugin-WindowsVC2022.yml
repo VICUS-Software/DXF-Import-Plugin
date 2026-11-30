@@ -53,4 +53,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: DXFImportPlugin_win64
-        path: bin\release_x64\*.dll
+        path: bin\release_x64\DXFImportPlugin.dll
