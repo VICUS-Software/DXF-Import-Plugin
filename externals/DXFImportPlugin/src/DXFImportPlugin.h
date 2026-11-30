@@ -5,6 +5,8 @@
 
 #include <IBK_MessageHandler.h>
 
+class QTranslator;
+
 #define DXFImportPlugin_iid "de.dresden-tu.arch.ibk.DXFImportPlugin/1.0"
 
 class DXFImportPlugin : public QObject, public SVImportPluginInterface
@@ -23,6 +25,9 @@ public:
 
 private:
 	QString					m_dxfFileName;
+	/*! Translator for the plugin texts, loaded from the embedded resources and installed in the
+		host application. Owned by the plugin, removes itself from the application when deleted. */
+	QTranslator				*m_translator = nullptr;
 	IBK::MessageHandler		m_messageHandler;
 };
 

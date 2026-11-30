@@ -39,7 +39,10 @@ file(GLOB LIB_HDRS ${PROJECT_SOURCE_DIR}/src/*.h)
 
 # Collect a list of all form files of the DXFImportPlugin library
 file(GLOB LIB_UIS ${PROJECT_SOURCE_DIR}/src/*.ui)
-    
+
+# Resources: the compiled translations are embedded, so they are found wherever the host installs the plugin
+set(LIB_QRCS ${PROJECT_SOURCE_DIR}/resources/DXFImportPlugin.qrc)
+
 if (MSVC)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /bigobj ")
 endif()

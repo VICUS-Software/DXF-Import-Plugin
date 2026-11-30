@@ -9,7 +9,7 @@ call %VCVARSALL_PATH%
 rem 1. Call this batch file to update the ts files.
 rem 2. Then edit the ts files with Qt Linguist
 rem 3. Then call release_tr.bat to generate release files and copy them to the bin/IBK/resources/translations directory.
-lupdate ../../projects/Qt/DXFImportPlugin.pro
+lupdate ../../DXFImportPlugin.pro
 
 echo Translation files (*.ts) updated, use Qt Linguist to add missing translations!
 PAUSE

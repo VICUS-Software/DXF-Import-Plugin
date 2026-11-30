@@ -79,7 +79,11 @@ HEADERS += \
 FORMS += \
 	src/ImportDXFDialog.ui
 
-TRANSLATIONS +=
+TRANSLATIONS += \
+	resources/translations/DXFImportPlugin_de.ts
+
+RESOURCES += \
+	resources/DXFImportPlugin.qrc
 
 CODECFORSRC = UTF-8
 

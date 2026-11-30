@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/DXFImportPlugin">
+        <file>translations/DXFImportPlugin_de.qm</file>
+    </qresource>
+</RCC>

@@ -8,9 +8,10 @@
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QProcess>
+#include <QTranslator>
+#include <QCoreApplication>
 
 #include <QtExt_Directories.h>
-#include <QtExt_LanguageHandler.h>
 
 #include <IBK_MessageHandlerRegistry.h>
 #include <IBK_StringUtils.h>
@@ -194,9 +195,25 @@ void DXFImportPlugin::setLanguage(QString langId, QString appname) {
 	logfile += "/DXFImportPlugin.log";
 	m_messageHandler.openLogFile(logfile, false, errmsg);
 
-	// reset the appname here, so that the correct translation file can be found
 	QtExt::Directories::appname = "DXFImportPlugin";
-	QtExt::LanguageHandler::instance().installTranslator(langId);
+
+	// The translations are embedded in the plugin. The host has installed its own translators
+	// (application and Qt) and the locale already, so only the plugin translator is (re)placed here.
+	delete m_translator; // removes itself from the application
+	m_translator = nullptr;
+	if (langId == "en")
+		return;
+	QTranslator * translator = new QTranslator(this);
+	const QString qmFile = QString(":/DXFImportPlugin/translations/DXFImportPlugin_%1.qm").arg(langId);
+	if (translator->load(qmFile)) {
+		QCoreApplication::installTranslator(translator);
+		m_translator = translator;
+	}
+	else {
+		IBK::IBK_Message(IBK::FormatString("No translation '%1' for the DXF import plugin, texts are shown in English.\n")
+						 .arg(qmFile.toStdString()), IBK::MSG_WARNING, "[DXFImportPlugin::setLanguage]");
+		delete translator;
+	}
 }
 
 QString DXFImportPlugin::DXFFileName() const {
