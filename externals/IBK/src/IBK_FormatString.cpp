@@ -157,8 +157,7 @@ FormatString & FormatString::arg(unsigned int i, int fieldWidth) {
 	return *this;
 }
 
-#if !defined(_WIN32) || defined(_WIN64)
-FormatString & FormatString::arg(size_t i, int fieldWidth) {
+FormatString & FormatString::arg(unsigned long i, int fieldWidth) {
 	if (fieldWidth==0)
 		m_arguments.push_back(val2string(i));
 	else {
@@ -168,7 +167,17 @@ FormatString & FormatString::arg(size_t i, int fieldWidth) {
 	}
 	return *this;
 }
-#endif
+
+FormatString & FormatString::arg(unsigned long long i, int fieldWidth) {
+	if (fieldWidth==0)
+		m_arguments.push_back(val2string(i));
+	else {
+		std::stringstream strm;
+		strm << setw(fieldWidth) << right << i;
+		m_arguments.push_back(strm.str());
+	}
+	return *this;
+}
 
 FormatString & FormatString::arg(double d, int fieldWidth, char format, int precision, const char & fillChar) {
 	if (format == 'g' && fieldWidth == 0)
