@@ -5,6 +5,8 @@ on:
 
   # allow to be triggered on github webpage manually
   workflow_dispatch:
+  # called by the release workflow
+  workflow_call:
   # run whenever someone pushes data
   # WARNING: this may give excessive build times which need to be paid!
   push:
@@ -23,7 +25,9 @@ jobs:
         submodules: 'true'
         
     - name: install qt6
-      run: sudo apt install qt6-base-dev qt6-svg-dev libgl1-mesa-dev libgdal-dev
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qt6-base-dev qt6-svg-dev libgl1-mesa-dev libgdal-dev
            
     - name: build
       working-directory: build/cmake
