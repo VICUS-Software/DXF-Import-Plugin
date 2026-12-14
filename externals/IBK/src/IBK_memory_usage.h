@@ -168,6 +168,8 @@ namespace IBK {
 
 		mach_port = mach_host_self();
 		count = sizeof(vm_stats) / sizeof(natural_t);
+		int64_t myFreeMemory = 0;
+		int64_t used_memory = 0;
 		if (KERN_SUCCESS == host_page_size(mach_port, &page_size) &&
 			KERN_SUCCESS == host_statistics(mach_port, HOST_VM_INFO,
 											(host_info_t)&vm_stats, &count))
