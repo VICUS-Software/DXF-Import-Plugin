@@ -8,14 +8,14 @@ DXFImportPlugin is a Qt-based plugin for importing DXF (AutoCAD Drawing Exchange
 
 ## Build Commands
 
-### Linux (CMake)
+### Linux / macOS (CMake)
 ```bash
 cd build/cmake
 ./build.sh                  # RelWithDebInfo (default), 8 CPUs
 ./build.sh release 4        # Release build, 4 CPUs
 ./build.sh debug            # Debug build
 ```
-The build output (shared library `libDXFImportPlugin.so`) is copied to `bin/release/`.
+The build output (`libDXFImportPlugin.so` on Linux, `libDXFImportPlugin.dylib` on macOS) is copied to `bin/release/`. On macOS, Qt is taken from `~/Qt/6.9.3/macos` (override with `AQT_QT_PREFIX`); extra `-D...` arguments are passed to cmake, e.g. `./build.sh release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal binary.
 
 ### Windows (VC 2022 + Qt6)
 ```bat
@@ -86,4 +86,7 @@ No unit test framework. Testing is done via the `DXFTestBed/` application which 
 
 ## CI
 
-GitHub Actions builds on Ubuntu 20.04/22.04/24.04 and Windows VC 2022. Workflows are in `.github/workflows/`.
+GitHub Actions builds on Ubuntu 24.04, Windows VC 2022 and macOS (Qt 6.9.3 via aqtinstall, universal arm64/x86_64 `.dylib`). Workflows are in `.github/workflows/`; the platform workflows are reusable (`workflow_call`).
+
+### Releases (CD)
+`DXFImportPlugin-Release.yml` runs on pushed tags `v*`: it checks that the tag matches `version` in `externals/DXFImportPlugin/src/metadata.json`, builds all platforms, packages one zip per platform (`DXFImportPlugin/` folder with the binary and `metafile.json`) and publishes a GitHub release. A manual run (workflow_dispatch) builds and packages without publishing.

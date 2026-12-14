@@ -3,6 +3,12 @@
 # Require a fairly recent cmake version
 cmake_minimum_required( VERSION 3.16 )
 
+# macOS: deployment target and architectures must be set before project()
+# Qt 6.9 requires macOS 13 or newer. Pass -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" for a universal binary.
+if (APPLE)
+	set( CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS version" )
+endif (APPLE)
+
 # The project name
 project( DXFImportPlugin )
 

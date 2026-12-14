@@ -78,3 +78,13 @@ set_target_properties(DXFImportPlugin PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Ensure the output is a DLL
 set_target_properties(DXFImportPlugin PROPERTIES OUTPUT_NAME "DXFImportPlugin")
+
+if (APPLE)
+	# The plugin is loaded by SIM-VICUS.app, whose bundled Qt frameworks live in Contents/Frameworks.
+	# Resolve @rpath/Qt*.framework there instead of hard-coding the Qt location of the build machine.
+	set_target_properties(DXFImportPlugin PROPERTIES
+		SUFFIX ".dylib"
+		BUILD_WITH_INSTALL_RPATH ON
+		INSTALL_RPATH "@executable_path/../Frameworks;@loader_path/../Frameworks"
+	)
+endif (APPLE)

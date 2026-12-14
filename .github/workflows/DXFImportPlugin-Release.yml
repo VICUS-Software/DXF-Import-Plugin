@@ -1,0 +1,88 @@
+name: Release DXFImportPlugin
+
+# Continuous deployment: pushing a version tag (e.g. v1.3.0) builds the plugin on all
+# platforms and publishes a GitHub release with one zip per platform.
+# Each zip contains a DXFImportPlugin/ folder (binary + metafile.json), ready to be copied into
+# the SIM-VICUS plugins directory.
+# Manual runs (workflow_dispatch) build and package only; nothing is published.
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: tag matches metadata.json version
+      if: startsWith(github.ref, 'refs/tags/')
+      run: |
+        META_VERSION=$(python3 -c "import json;print(json.load(open('externals/DXFImportPlugin/src/metadata.json', encoding='utf-8'))['version'])")
+        TAG_VERSION="${GITHUB_REF_NAME#v}"
+        echo "metadata.json: $META_VERSION, tag: $TAG_VERSION"
+        if [ "$META_VERSION" != "$TAG_VERSION" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match version $META_VERSION in metadata.json"
+          exit 1
+        fi
+
+  linux:
+    needs: check-version
+    uses: ./.github/workflows/DXFImportPlugin-Ubuntu2404.yml
+
+  windows:
+    needs: check-version
+    uses: ./.github/workflows/DXFImportPlugin-WindowsVC2022.yml
+
+  macos:
+    needs: check-version
+    uses: ./.github/workflows/DXFImportPlugin-macOS.yml
+
+  package:
+    needs: [ linux, windows, macos ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Download build artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+
+    - name: Create plugin packages
+      run: |
+        VERSION=$(python3 -c "import json;print(json.load(open('externals/DXFImportPlugin/src/metadata.json', encoding='utf-8'))['version'])")
+        mkdir -p dist
+        package() {
+          # $1 = artifact name, $2 = platform suffix
+          local stage="stage/$2/DXFImportPlugin"
+          mkdir -p "$stage"
+          cp artifacts/$1/* "$stage/"
+          cp externals/DXFImportPlugin/src/metadata.json "$stage/metafile.json"
+          (cd "stage/$2" && zip -r "../../dist/DXFImportPlugin-${VERSION}-$2.zip" DXFImportPlugin)
+        }
+        package DXFImportPlugin_Ubuntu2404 linux-x64
+        package DXFImportPlugin_win64      win64
+        package DXFImportPlugin_macOS      macos-universal
+        ls -l dist
+        unzip -l dist/*.zip
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v4
+      with:
+        name: DXFImportPlugin_packages
+        path: dist/*.zip
+
+    - name: Publish GitHub release
+      if: startsWith(github.ref, 'refs/tags/')
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" dist/*.zip \
+          --repo "$GITHUB_REPOSITORY" \
+          --title "DXFImportPlugin $GITHUB_REF_NAME" \
+          --generate-notes
