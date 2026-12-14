@@ -8,14 +8,14 @@ DXFImportPlugin is a Qt-based plugin for importing DXF (AutoCAD Drawing Exchange
 
 ## Build Commands
 
-### Linux (CMake)
+### Linux / macOS (CMake)
 ```bash
 cd build/cmake
 ./build.sh                  # RelWithDebInfo (default), 8 CPUs
 ./build.sh release 4        # Release build, 4 CPUs
 ./build.sh debug            # Debug build
 ```
-The build output (shared library `libDXFImportPlugin.so`) is copied to `bin/release/`.
+The build output (`libDXFImportPlugin.so` on Linux, `libDXFImportPlugin.dylib` on macOS) is copied to `bin/release/`. Extra `-D...` arguments are passed to cmake.
 
 ### Windows (VC 2022 + Qt6)
 ```bat
@@ -79,7 +79,7 @@ The host app (SIM-VICUS) loads this plugin at runtime, calls `setLanguage()` for
 
 | Library | Purpose | How it is found |
 |---------|---------|-----------------|
-| **Qt 6.9.3** | GUI. The plugin is loaded into the SIM-VICUS process, so it must be built against the *same* Qt. | `build.sh` picks up the aqt install in `~/Qt/6.9.3/gcc_64` (override with `AQT_QT_PREFIX` / `AQT_QT_VERSION`). |
+| **Qt 6.9.3** | GUI. The plugin is loaded into the SIM-VICUS process, so it must be built against the *same* Qt. | `build.sh` picks up the aqt install in `~/Qt/6.9.3/gcc_64` (macOS: `~/Qt/6.9.3/macos`; override with `AQT_QT_PREFIX` / `AQT_QT_VERSION`). |
 | **GDAL** | Coordinate reference systems for georeferencing (OSR part only) | Linux/macOS: `find_package(GDAL)` / `PKGCONFIG += gdal`, install `libgdal-dev`. Windows: headers are vendored in `externals/gdal/include`, run `build/cmake/download_gdal.bat` for `gdal_i.lib` and the DLLs. **Known gap:** that archive carries no `proj.db`, so PROJ resolves no EPSG code on Windows until it is added — `Georeferencing::ensureProjData()` picks up a `proj/` directory next to the plugin binary once it ships. |
 
 Build dependency order: IBK, IBKMK, TiCPP, glm, libdxfrw, QtExt → DXFImportPlugin
@@ -103,4 +103,7 @@ No unit test framework. Testing is done via the `DXFTestBed/` application which 
 
 ## CI
 
-GitHub Actions builds on Ubuntu 20.04/22.04/24.04 and Windows VC 2022. Workflows are in `.github/workflows/`.
+GitHub Actions builds on Ubuntu 24.04, Windows VC 2022 and macOS (arm64, Qt 6.9.3 via aqtinstall, GDAL via Homebrew). Workflows are in `.github/workflows/`; the platform workflows are reusable (`workflow_call`). On macOS the plugin finds Qt and GDAL inside SIM-VICUS.app (`@executable_path/../Frameworks`), so it must be built against the same Qt and GDAL major version as SIM-VICUS.
+
+### Releases (CD)
+`DXFImportPlugin-Release.yml` runs on pushed tags `v*`: it checks that the tag matches `version` in `externals/DXFImportPlugin/src/metadata.json`, builds all platforms, packages one zip per platform (`DXFImportPlugin/` folder with the binary and `metafile.json`) and publishes a GitHub release. A manual run (workflow_dispatch) builds and packages without publishing.

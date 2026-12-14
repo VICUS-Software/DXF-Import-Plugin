@@ -126,12 +126,14 @@ public:
 		\return		FormatString including the substitution argument.
 	*/
 	FormatString & arg(unsigned int i, int fieldWidth=0);
-#if defined(_WIN64) || defined(__x86_64__)
-	/*! Inserts 'i' at the next location of '%' in the current format string.
-		Spezialization for size_t.
+	/*! Inserts an unsigned long at the next location of '%'. */
+	FormatString & arg(unsigned long i, int fieldWidth=0);
+	/*! Inserts an unsigned long long at the next location of '%'.
+		Note: unsigned int / unsigned long / unsigned long long are always distinct types in C++,
+		so these overloads never conflict. Together they match size_t and uint64_t exactly on every
+		platform (e.g. uint64_t == unsigned long long on macOS, but == unsigned long on 64-bit Linux).
 	*/
-	FormatString & arg(size_t i, int fieldWidth=0);
-#endif
+	FormatString & arg(unsigned long long i, int fieldWidth=0);
 	/*! Inserts a double at the next location of '%'.
 		\param		d			 double value for substitution of '%'.
 		\param		fieldWidth   string field width, optional.
