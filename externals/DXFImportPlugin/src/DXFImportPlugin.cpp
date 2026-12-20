@@ -17,7 +17,11 @@
 #include <IBK_StringUtils.h>
 
 
-const std::string VERSION = "1.1";
+/*! File version of the generated VICUS project XML. SIM-VICUS runs all its migration steps from this
+	version on, so keep it at the VICUS::LONG_VERSION whose format the written elements (Drawings,
+	WorldCoordinateOrigin) match.
+*/
+const std::string VERSION = "2.2.0";
 
 namespace {
 
