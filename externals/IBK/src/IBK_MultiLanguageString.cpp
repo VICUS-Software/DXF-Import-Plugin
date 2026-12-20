@@ -198,6 +198,7 @@ void MultiLanguageString::languages(std::set<std::string> & languageIDs) const {
 
 // *** PRIVATE FUNCTIONS ***
 
+
 void MultiLanguageString::createAllString() {
 	std::string str = composeLangIDString(m_taglist);
 	if (str.empty())

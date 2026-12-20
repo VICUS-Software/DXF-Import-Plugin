@@ -32,6 +32,7 @@
 
 #include "IBKMK_Vector3D.h"
 #include "IBKMK_Polygon3D.h"
+#include "IBKMK_Constants.h"
 
 #include <IBK_physics.h>
 
@@ -50,7 +51,7 @@ namespace IBKMK {
 */
 bool planeCoordinates(const Vector3D & offset, const Vector3D & a, const Vector3D & b,
 					  const Vector3D & v, double & x, double & y,
-					  double tolerance = 1e-4, bool showWarings = false);
+					  double tolerance = GEOM_TOL, bool showWarings = false);
 
 
 /*! Computes the distance between a line (defined through offset point a, and directional vector d) and a point p.
@@ -74,7 +75,14 @@ double lineToLineDistance(const Vector3D & a1, const Vector3D & d1,
 	Also returns lotpoint (closest point on line to sphere center).
 */
 bool lineSphereIntersection(const Vector3D & a, const Vector3D & d, const Vector3D & p, double r,
-						   double & lineFactor, Vector3D & lotpoint);
+						   double & lineFactor, Vector3D & sphereIntersectionPoint);
+
+/*! Calculates intersection of a line with the lateral surface of a finite cylinder, given by the two axis end points
+	'c1', 'c2' and radius 'r'. Returns true if the line hits the cylinder within the segment. Returns 'lineFactor'
+	(in units of the direction vector 'd') from point 'a' to the nearest intersection point, and the intersection point.
+*/
+bool lineCylinderIntersection(const Vector3D & a, const Vector3D & d, const Vector3D & c1, const Vector3D & c2, double r,
+							  double & lineFactor, Vector3D & cylinderIntersectionPoint);
 
 /*! Calculates intersection of a line with a plane.
 	Plane is given by offset 'a' and normal vector 'normal'.
@@ -102,10 +110,10 @@ void pointProjectedOnPlane(const Vector3D & a, const Vector3D & normal,
 						   const Vector3D & p, Vector3D & projectedP);
 
 bool isCollinear(const Vector3D & a1, const Vector3D & d1,
-				 const Vector3D & a2, const Vector3D & d2, double epsilon = 1e-9);
+				 const Vector3D & a2, const Vector3D & d2, double epsilon = GEOM_TOL);
 
 /*! Eleminates colinear points in a polygon. */
-void eliminateCollinearPoints(std::vector<IBKMK::Vector3D> & polygon, double epsilon = 1e-5);
+void eliminateCollinearPoints(std::vector<IBKMK::Vector3D> & polygon, double epsilon = GEOM_TOL);
 
 /*! Returns the inner Angle between two Vectors of a Polygon in Degree (0..180). */
 inline double angleBetweenVectorsDeg ( const IBKMK::Vector3D &v1, const IBKMK::Vector3D &v2) {
@@ -180,6 +188,13 @@ bool polyIntersect(const std::vector<IBKMK::Vector3D> & vertsA, const std::vecto
 */
 Vector3D boundingBox(const std::vector<IBKMK::Polygon3D> &polygons, IBKMK::Vector3D &center);
 
+/*! Checks if the given vertices form a valid planar polygon.
+	Verifies that all vertices lie within a tolerance from the plane defined by the first three vertices.
+	\param vertices Vector of 3D vertices to check
+	\param tolerance Maximum distance [m] from the plane (default: GEOM_TOL = 1e-4)
+	\return True if all vertices are coplanar within the given tolerance, false otherwise
+*/
+bool checkVerticesPlanarity(const std::vector<Vector3D> & vertices, double tolerance = GEOM_TOL);
 
 
 } // namespace IBKMK

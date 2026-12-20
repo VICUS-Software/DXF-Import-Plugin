@@ -66,7 +66,7 @@ void SparseMatrixEID::addIdentityMatrix() {
 
 
 void SparseMatrixEID::resize(unsigned int n, unsigned int elementsPerRow, const unsigned int * indices) {
-	const char * const FUNC_ID = "[SparseMatrixEID::resize]";
+	FUNCID(SparseMatrixEID::resize);
 	if (n <= 0 || elementsPerRow <= 0)
 		throw IBK::Exception("Invalid input in n or elementsPerRow.", FUNC_ID);
 	m_n = n;
@@ -106,7 +106,7 @@ void SparseMatrixEID::resize(unsigned int n, unsigned int elementsPerRow, const 
 
 
 double & SparseMatrixEID::operator()(unsigned int i, unsigned int j) {
-	const char * const FUNC_ID = "[SparseMatrixEID::setValue]";
+	FUNCID(SparseMatrixEID::operator());
 	// search all index values in row i until we find the column j
 	IBK_ASSERT(i < m_n);
 	IBK_ASSERT(j < m_n);
@@ -214,7 +214,7 @@ void SparseMatrixEID::serialize(void* & dataPtr) const {
 
 
 void SparseMatrixEID::deserialize(void* & dataPtr) {
-	const char * const FUNC_ID = "[SparseMatrixEID::deserialize]";
+	FUNCID(SparseMatrixEID::deserialize);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type
@@ -234,7 +234,7 @@ void SparseMatrixEID::deserialize(void* & dataPtr) {
 
 
 void SparseMatrixEID::recreate(void* & dataPtr) {
-	const char * const FUNC_ID = "[SparseMatrixEID::recreate]";
+	FUNCID(SparseMatrixEID::recreate);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type

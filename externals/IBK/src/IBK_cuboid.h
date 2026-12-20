@@ -96,7 +96,7 @@ public:
 		\param newBack		Lower z-coordinate: only for cuboid.
 		\param newFront		Upper z-coordinate: only for cuboid.
 	*/
-	void set(T newLeft, T newTop, T newBottom, T newRight, T newBack, T newFront) {
+	void set(T newLeft, T newTop, T newRight, T newBottom, T newBack, T newFront) {
 		FUNCID(cuboid::set);
 
 		if (newLeft > newRight || newTop > newBottom || newBack > newFront) {
@@ -105,12 +105,12 @@ public:
 			if (newBack == newFront) {
 				throw IBK::Exception(IBK::FormatString(
 					"Invalid cuboid coordinates (%1,%3)x(%2,%4)!")
-					.arg(newLeft).arg(newBottom).arg(newRight).arg(newTop), FUNC_ID);
+					.arg(newLeft).arg(newTop).arg(newRight).arg(newBottom), FUNC_ID);
 			}
 			else /* 3D*/ {
 				throw IBK::Exception(IBK::FormatString(
 					"Invalid cuboid coordinates (%1,%3)x(%2,%4)x(%5,%6)!")
-					.arg(newLeft).arg(newBottom).arg(newRight).arg(newTop).arg(newBack)
+					.arg(newLeft).arg(newTop).arg(newRight).arg(newBottom).arg(newBack)
 					.arg(newFront), FUNC_ID);
 			}
 		}
@@ -160,12 +160,12 @@ public:
 		return strm.str();
 	}
 
-	T left;		///< The left coordinate.
-	T top;		///< The top coordinate.
+	T left;		///< The left coordinate (less or equal to right)
+	T top;		///< The top coordinate (less or equal to bottom).
 	T right;	///< The right coordinate.
 	T bottom;	///< The bottom coordinate.
+	T back;		///< The back coordinate (less or equal to front).
 	T front;	///< The front coordinate.
-	T back;		///< The back coordinate.
 };
 
 /*! Inline function that writes the coordinates to a stream.

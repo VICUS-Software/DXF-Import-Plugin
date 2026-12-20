@@ -185,7 +185,7 @@ public:
 		return IBK::point2D<double>(m_x, m_y);
 	}
 
-	/*! Converts a vector to a string in format "x y z". */
+	/*! Converts a vector to a string in format "x y z", using 14 significant digits. */
 	std::string toString() const;
 
 	/*! Converts a vector to a string in format "x y z". */

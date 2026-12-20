@@ -15,10 +15,14 @@ if( UNIX )
 	add_definitions( -Wunknown-pragmas )
 endif( UNIX )
 
+# configure into the binary dir first and copy only if changed - configure_file() always calls chmod() on the
+# target, which fails if the file belongs to another user (shared build/source dirs)
 configure_file(
 	${PROJECT_SOURCE_DIR}/src/IBK_configuration.h.in
-	${PROJECT_SOURCE_DIR}/src/IBK_configuration.h
+	${PROJECT_BINARY_DIR}/IBK_configuration.h.tmp
 )
+file( COPY_FILE ${PROJECT_BINARY_DIR}/IBK_configuration.h.tmp
+	${PROJECT_SOURCE_DIR}/src/IBK_configuration.h ONLY_IF_DIFFERENT )
 
 # collect a list of all source files of the IBK library
 file( GLOB IBK_LIB_SRCS ${PROJECT_SOURCE_DIR}/src/*.cpp )

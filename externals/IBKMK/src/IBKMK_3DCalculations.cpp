@@ -99,7 +99,10 @@ bool planeCoordinates(const Vector3D & offset, const Vector3D & a, const Vector3
 	// compute project of rhs vector to a and b vectors
 	IBKMK::Vector3D anorm = a.normalized();
 	IBKMK::Vector3D bnorm = b.normalized();
-	if (std::fabs(anorm.scalarProduct(bnorm)) < 1e-10) {
+	// near-orthogonality check between normalized basis vectors selects analytic
+	// branch; tighter than GEOM_TOL because anorm/bnorm are unit-length and we
+	// only want to skip the closed-form path when truly perpendicular.
+	if (std::fabs(anorm.scalarProduct(bnorm)) < NUM_EPS) {
 		//		IBK::IBK_Message("scalar");
 		x = rhs.scalarProduct(anorm);
 		x /= a.magnitude();
@@ -153,10 +156,11 @@ double lineToPointDistance(const Vector3D & a, const Vector3D & d, const Vector3
 
 
 bool lineSphereIntersection(const Vector3D & a, const Vector3D & d, const Vector3D & p, double r,
-							double & lineFactor, Vector3D & lotpoint)
+							double & lineFactor, Vector3D &sphereIntersectionPoint)
 {
 	// compute lotpoint and distance between line and sphere center
 	double lineFactorToLotPoint;
+	IBKMK::Vector3D lotpoint;
 	double distanceLineToSphereCenter = lineToPointDistance(a, d, p, lineFactorToLotPoint, lotpoint);
 
 	// pass by?
@@ -173,7 +177,52 @@ bool lineSphereIntersection(const Vector3D & a, const Vector3D & d, const Vector
 	x /= d.magnitude();
 	// subtract distance to get lineFactor to intersection point with sphere
 	lineFactor = lineFactorToLotPoint-x;
+	sphereIntersectionPoint = a + lineFactor * d;
 	return true;
+}
+
+
+bool lineCylinderIntersection(const Vector3D & a, const Vector3D & d, const Vector3D & c1, const Vector3D & c2, double r,
+							  double & lineFactor, Vector3D & cylinderIntersectionPoint)
+{
+	// cylinder axis
+	Vector3D axis = c2 - c1;
+	double axisLength = axis.magnitude();
+	if (axisLength < 1e-8)
+		return false; // degenerate cylinder
+	Vector3D axisDir = axis.normalized(); // unit axis vector
+
+	// vector from cylinder base to line origin
+	Vector3D dp = a - c1;
+
+	// components of line direction and offset perpendicular to the axis
+	Vector3D dPerp  = d  - d.scalarProduct(axisDir)  * axisDir;
+	Vector3D dpPerp = dp - dp.scalarProduct(axisDir) * axisDir;
+
+	// solve A*t^2 + B*t + C = 0 for the perpendicular distance to the axis to equal r
+	double A = dPerp.scalarProduct(dPerp);
+	if (A < 1e-12)
+		return false; // line parallel to cylinder axis -> no lateral intersection
+	double B = 2.0 * dPerp.scalarProduct(dpPerp);
+	double C = dpPerp.scalarProduct(dpPerp) - r*r;
+
+	double discriminant = B*B - 4.0*A*C;
+	if (discriminant < 0)
+		return false; // line misses the (infinite) cylinder
+	double sqrtDisc = std::sqrt(discriminant);
+
+	// nearest root first (A > 0), reject intersections projecting beyond the finite segment (onto the cap extensions)
+	double roots[2] = { (-B - sqrtDisc) / (2.0*A), (-B + sqrtDisc) / (2.0*A) };
+	for (double t : roots) {
+		Vector3D p = a + t*d;
+		double s = (p - c1).scalarProduct(axisDir); // distance along axis from c1
+		if (s >= 0 && s <= axisLength) {
+			lineFactor = t;
+			cylinderIntersectionPoint = p;
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -707,7 +756,28 @@ Vector3D boundingBox(const std::vector<Polygon3D> &polygons, Vector3D &center) {
 }
 
 
+bool checkVerticesPlanarity(const std::vector<Vector3D> & vertices, double tolerance) {
+	if (vertices.size() < 3)
+		return false;
 
+	Vector3D v1 = vertices[1] - vertices[0];
+	Vector3D v2 = vertices[2] - vertices[0];
+	Vector3D normal = v1.crossProduct(v2);
+
+	if (normal.magnitude() < NUM_EPS)
+		return false;
+
+	normal.normalize();
+
+	for (size_t i = 0; i < vertices.size(); ++i) {
+		Vector3D toVertex = vertices[i] - vertices[0];
+		double distance = std::abs(toVertex.scalarProduct(normal));
+		if (distance > tolerance)
+			return false;
+	}
+
+	return true;
+}
 
 
 } // namespace IBKMK

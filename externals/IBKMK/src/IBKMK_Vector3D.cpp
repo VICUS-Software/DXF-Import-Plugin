@@ -39,14 +39,15 @@
 #include "IBKMK_Vector3D.h"
 
 #include <sstream>
+#include <iomanip>
 
 namespace IBKMK {
 
 
 std::string Vector3D::toString() const {
-	std::stringstream strm;
-	strm << m_x << " " << m_y << " " << m_z;
-	return strm.str();
+	// use 14 significant digits so that coordinates survive a write/read cycle without visible loss
+	// (default stream precision of 6 digits rounds e.g. 1032.413588 to 1032.41)
+	return toString(14);
 }
 
 std::string IBKMK::Vector3D::toString(int precision) const {

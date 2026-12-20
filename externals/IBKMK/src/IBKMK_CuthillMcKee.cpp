@@ -60,7 +60,7 @@ unsigned int Grid::halfBandWidth() const {
 }
 
 void Grid::generate() {
-	const char * const FUNC_ID = "[Grid::generate]";
+	FUNCID(Grid::generate);
 
 	// 2. Domain dedection -> use CMK algorithm with embedded domain detection
 	// 3. For each domain:
@@ -190,7 +190,7 @@ void Grid::CMK(unsigned int n,
 			   std::vector<Domain> & domains,
 			   std::vector<unsigned int> & nodeMap) const
 {
-	const char * const FUNC_ID = "[IBK::Grid::CMK]";
+	FUNCID(Grid::CMK);
 
 	// cache total number of nodes in grid, n can be less than nTotal
 	unsigned int nTotal = (unsigned int)m_nodeConnections.size();
@@ -324,7 +324,7 @@ void Grid::CMK(unsigned int n,
 
 
 unsigned int Grid::rectilinearNumbering(unsigned int n, unsigned int startNodeIdx, std::vector<unsigned int> & nodeMap) const {
-	const char * const FUNC_ID = "[Grid::rectilinearNumbering]";
+	FUNCID(Grid::rectilinearNumbering);
 
 	unsigned int minI = (unsigned int)-1;
 	unsigned int minJ = (unsigned int)-1;
@@ -538,7 +538,7 @@ void CMK(unsigned int n,
 		 unsigned int * nodeMap,
 		 unsigned int * hbw)
 {
-	const char * const FUNC_ID = "[IBK::CMK]";
+	FUNCID(CMK);
 
 	/// \todo Q should be a workspace vector passed to this function
 	std::vector<unsigned int>	Qvec(n);

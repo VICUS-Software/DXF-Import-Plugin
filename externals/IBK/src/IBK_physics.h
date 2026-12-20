@@ -162,6 +162,53 @@ inline double f_psat_CLAUSIUS(double T) {
 	else         { return(610.5 * std::exp(17.26*TC/(237.3+TC))); }
 }
 
+/*! Calculates the saturation pressure in [Pa] for a temperature T in [K] after IAPWS-IF97, region 4.
+
+	Unlike f_psat() this holds above 100 degC, where the polynomial fits of the family above clamp at
+	1.09347e5 Pa - a district heating network run at 130 degC would otherwise be checked against the vapour
+	pressure of 100 degC, 1.6 bar too low.
+
+	Valid from the triple point to the critical point; outside that range the bounds are returned.
+*/
+inline double f_psat_IF97(double T) {
+	if (T <= 273.16)
+		return 611.657;
+	if (T >= 647.096)
+		return 22.064e6;
+
+	// coefficients n1..n10 in the notation of the release
+	const double n1 =  0.11670521452767e4;
+	const double n2 = -0.72421316703206e6;
+	const double n3 = -0.17073846940092e2;
+	const double n4 =  0.12020824702470e5;
+	const double n5 = -0.32325550322333e7;
+	const double n6 =  0.14915108613530e2;
+	const double n7 = -0.48232657361591e4;
+	const double n8 =  0.40511340542057e6;
+	const double n9 = -0.23855557567849;
+	const double n10 = 0.65017534844798e3;
+
+	const double theta = T + n9/(T - n10);
+	const double a = theta*theta + n1*theta + n2;
+	const double b = n3*theta*theta + n4*theta + n5;
+	const double c = n6*theta*theta + n7*theta + n8;
+
+	// fourth root of the pressure in [MPa]
+	const double root = 2*c/(-b + std::sqrt(b*b - 4*a*c));
+	return root*root*root*root * 1e6;
+}
+
+/*! Calculates the ambient air pressure in [Pa] at height h in [m] above sea level after the
+	International Standard Atmosphere (troposphere, up to 11 km).
+
+	At h = 0 this returns GASPRESS_REF. The drop matters wherever an absolute pressure is compared against a
+	vapour pressure: at 1000 m the ambient pressure is already 0.11 bar below sea level, a fifth of the
+	cavitation margin usually planned for in a district heating network.
+*/
+inline double f_pamb_ISA(double h) {
+	return GASPRESS_REF * std::pow(1.0 - 2.25577e-5*h, 5.2559);
+}
+
 /*! Alternative formulation of the saturation pressure equation (Magnus equation). */
 inline double f_psat_MAGNUS(double T) {
 	double TC=T-273.15;

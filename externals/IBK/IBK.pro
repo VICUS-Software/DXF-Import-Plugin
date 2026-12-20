@@ -13,8 +13,8 @@ include( IBK.pri )
 # finally we setup our custom library specific things
 # like version number etc., we also may reset all
 unix|mac {
-	VER_MAJ = 5
-	VER_MIN = 1
+	VER_MAJ = 6
+	VER_MIN = 0
 	VER_PAT = 0
 	VERSION = $${VER_MAJ}.$${VER_MIN}.$${VER_PAT}
 }
@@ -36,6 +36,7 @@ SOURCES += \
 	src/IBK_Isopleths.cpp \
 	src/IBK_Line.cpp \
 	src/IBK_LinearSpline.cpp \
+	src/IBK_LinearSplineArray.cpp \
 	src/IBK_Logfile.cpp \
 	src/IBK_MessageHandler.cpp \
 	src/IBK_MessageHandlerRegistry.cpp \
@@ -82,6 +83,7 @@ HEADERS += \
 	src/IBK_Isopleths.h \
 	src/IBK_Line.h \
 	src/IBK_LinearSpline.h \
+	src/IBK_LinearSplineArray.h \
 	src/IBK_Logfile.h \
 	src/IBK_MessageHandler.h \
 	src/IBK_MessageHandlerRegistry.h \
@@ -137,7 +139,8 @@ HEADERS += \
 	src/utf8/checked.h \
 	src/utf8/core.h \
 	src/utf8/unchecked.h \
-	src/utf8/utf8.h
+	src/utf8/utf8.h \
+	src/IBK_headers.h
 
 DISTFILES += \
 	doc/LICENSE

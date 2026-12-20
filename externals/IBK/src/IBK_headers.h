@@ -35,6 +35,7 @@
 #include "IBK_IntPara.h"
 #include "IBK_Isopleths.h"
 #include "IBK_LinearSpline.h"
+#include "IBK_LinearSplineArray.h"
 #include "IBK_Line.h"
 #include "IBK_Logfile.h"
 #include "IBK_math.h"

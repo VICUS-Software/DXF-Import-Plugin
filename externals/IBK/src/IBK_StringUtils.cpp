@@ -357,6 +357,17 @@ bool extract_keyword(const std::string& line, std::string& keyword, std::string&
 }
 // ---------------------------------------------------------------------------
 
+ExtractResultType extractFromParenthesis(const std::string & src, std::string & str) {
+	std::string::size_type pos = src.find("(");
+	std::string::size_type pos2 = (pos != std::string::npos) ? src.find(")", pos+1) : src.find(")");
+	if (pos != std::string::npos && pos2 != std::string::npos && pos2 > pos) {
+		str = src.substr(pos + 1, pos2 - pos - 1);
+		return ERT_Success;
+	}
+	return ERT_NoParenthesis;
+}
+// ---------------------------------------------------------------------------
+
 unsigned int extractFromParenthesis(const std::string & src, unsigned int defaultValue) {
 	unsigned int val = 0; // just to make compiler happy
 	std::string str;
@@ -366,6 +377,7 @@ unsigned int extractFromParenthesis(const std::string & src, unsigned int defaul
 		return defaultValue;
 }
 // ---------------------------------------------------------------------------
+
 
 std::pair<unsigned int, double> extractFromParenthesis(const std::string & src,
 													std::pair<unsigned int, double> defaultValue) {

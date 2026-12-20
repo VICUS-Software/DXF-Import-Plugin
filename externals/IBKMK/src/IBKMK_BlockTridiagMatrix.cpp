@@ -359,7 +359,7 @@ void BlockTridiagMatrix::serialize(void* & dataPtr) const {
 
 
 void BlockTridiagMatrix::deserialize(void* & dataPtr) {
-	const char * const FUNC_ID = "[BlockTridiagMatrix::deserialize]";
+	FUNCID(BlockTridiagMatrix::deserialize);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type
@@ -380,7 +380,7 @@ void BlockTridiagMatrix::deserialize(void* & dataPtr) {
 
 
 void BlockTridiagMatrix::recreate(void* & dataPtr) {
-	const char * const FUNC_ID = "[TridiagMatrix::recreate]";
+	FUNCID(BlockTridiagMatrix::recreate);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type

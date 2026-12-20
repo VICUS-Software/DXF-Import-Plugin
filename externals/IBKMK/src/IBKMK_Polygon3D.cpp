@@ -44,6 +44,7 @@
 #include <IBK_BuildFlags.h>
 
 #include "IBKMK_3DCalculations.h"
+#include "IBKMK_Constants.h"
 
 namespace IBKMK {
 
@@ -75,9 +76,23 @@ Polygon3D::Polygon3D(const Polygon2D & polyline, const IBKMK::Vector3D & offset,
 		return;
 	}
 	if (polyline.vertexes()[0] != IBKMK::Vector2D(0,0)) {
-		IBK_Message("First point of polyline must be 0,0!", IBK::MSG_ERROR, FUNC_ID);
-		m_valid = false;
-		return;
+		// Heal instead of reject: the collinear-point elimination in the Polygon2D
+		// constructor may have removed the original (0,0) first vertex (files written
+		// with a redundant collinear first point, e.g. imported IFC geometry). Shift
+		// the local coordinate system onto the new first vertex — the 3D geometry is
+		// unchanged and the polygon stays usable.
+		const IBKMK::Vector2D p0 = polyline.vertexes()[0];
+		IBKMK::Vector3D localY = normal.crossProduct(localX);
+		m_offset = offset + localX*p0.m_x + localY*p0.m_y;
+		std::vector<IBKMK::Vector2D> shifted = polyline.vertexes();
+		for (IBKMK::Vector2D & v : shifted)
+			v -= p0;
+		m_polyline = Polygon2D(shifted);
+		if (!m_polyline.isValid() || m_polyline.vertexes()[0] != IBKMK::Vector2D(0,0)) {
+			IBK_Message("First point of polyline must be 0,0!", IBK::MSG_ERROR, FUNC_ID);
+			m_valid = false;
+			return;
+		}
 	}
 	try {
 		m_valid = true; // assume polygon is valid
@@ -160,8 +175,7 @@ bool Polygon3D::setVertexes(const std::vector<Vector3D> & vertexes, bool heal) {
 
 				// we find our projected points onto the plane
 				double x, y;
-				// allow a fairly large tolerance here
-				if (IBKMK::planeCoordinates(offset, a, b, vertex, x, y, 1e-2)) {
+				if (IBKMK::planeCoordinates(offset, a, b, vertex, x, y, GEOM_TOL)) {
 
 					// now we construct our projected points and find the deviation between the original points
 					// and their projection
@@ -318,8 +332,10 @@ IBKMK::Vector2D Polygon3D::flip() {
 
 IBKMK::Vector3D Polygon3D::centerPoint() const {
 	FUNCID(Polygon3D::centerPoint);
-	if (!isValid())
-		throw IBK::Exception("Invalid polygon.", FUNC_ID);
+	if (!isValid()) {
+		IBK::IBK_Message("Polygon is broken. Returning (0,0,0) as center-point", IBK::MSG_WARNING, FUNC_ID, IBK::VL_DEVELOPER);
+		return IBKMK::Vector3D();
+	}
 
 	size_t counter=0;
 	IBKMK::Vector3D vCenter;
@@ -359,8 +375,8 @@ void Polygon3D::enlargeBoundingBox(Vector3D & lowerValues, Vector3D & upperValue
 }
 
 
+// *** PRIVATE FUNCTIONS ***
 
-// *** PRIVATE MEMBER FUNCTIONS ***
 
 bool Polygon3D::smallerVectZero(const IBKMK::Vector3D& vect) {
 	if (vect.m_x < 0)
@@ -629,7 +645,7 @@ IBKMK::Vector3D Polygon3D::computeNormalNewell(const std::vector<IBKMK::Vector3D
 		}
 	}
 
-	if (n.magnitudeSquared() < 1e-9)
+	if (n.magnitudeSquared() < NUM_EPS)
 		throw IBK::Exception("Could not determine reliable polygon normal.", FUNC_ID);
 
 	return n.normalized();
@@ -669,8 +685,26 @@ void Polygon3D::updateLocalCoordinateSystem(const std::vector<IBKMK::Vector3D> &
 	// the normal vector to have near zero magnitude... this may happen for extremely small polygons, when
 	// the x and y vector lengths are less than 1 mm in length).
 	m_normal = n1;
+	m_normal.normalize(); // ensure unit length for the Gram-Schmidt step below
+
+	// Orthogonalize localX against the plane normal (Gram-Schmidt). The first polygon
+	// edge (verts[1]-verts[0]) is generally NOT perpendicular to the best-fit Newell
+	// normal for slightly non-planar polygons (healer-generated fill faces, distorted
+	// IFC geometry). Without this, m_normal and m_localX are not orthogonal: the
+	// polygon still passes isValid() in memory, but the four-argument constructor
+	// invoked on XML reload calls setRotation() which rejects the non-orthogonal
+	// basis (tol 1e-4). The reloaded polyline then stays empty and vertexes() throws
+	// "Polyline does not contain any vertexes!".
+	const double nDotX = m_normal.scalarProduct(m_localX);
+	m_localX = m_localX - m_normal * nDotX;
+	// If the first edge is (nearly) parallel to the normal, localX collapses — the
+	// polygon is too degenerate to build a stable coordinate system from.
+	if (m_localX.magnitudeSquared() < 1e-8) {
+		m_normal = IBKMK::Vector3D(0,0,0); // signal invalid to the caller
+		return;
+	}
 	// now compute local Y axis
-	n1.crossProduct(m_localX, m_localY);
+	m_normal.crossProduct(m_localX, m_localY);
 	// normalize localX and localY
 	m_localX.normalize();
 	m_localY.normalize();

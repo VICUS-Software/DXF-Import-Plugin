@@ -38,21 +38,15 @@
 
 #include "IBK_CSVReader.h"
 
+#include <algorithm>
 #include <iostream>
-#include <iomanip>
 #include <sstream>
 #include <fstream>
 #include <vector>
-#include <stdexcept>
-#include <iterator>
 
-#include "IBK_configuration.h"
-#include "IBK_messages.h"
 #include "IBK_StringUtils.h"
 #include "IBK_FormatString.h"
 #include "IBK_FileUtils.h"
-
-using namespace std;
 
 namespace IBK {
 
@@ -102,7 +96,7 @@ void CSVReader::read(const IBK::Path & filename, bool headerOnly, bool extractUn
 }
 
 
-void CSVReader::parse(const string & data, bool headerOnly, bool extractUnits) {
+void CSVReader::parse(const std::string & data, bool headerOnly, bool extractUnits) {
 	FUNCID(CSVReader::parse);
 	try {
 		std::stringstream in(data);
@@ -132,26 +126,45 @@ std::vector<double> CSVReader::colData(unsigned int colIndex) const {
 
 // PRIVATE FUNCTIONS
 
-void CSVReader::parse(istream & in, bool headerOnly, bool extractUnits) {
+void CSVReader::parse(std::istream & in, bool headerOnly, bool extractUnits) {
 	FUNCID(CSVReader::parse);
 
 	std::string line;
 	std::getline(in, line);
+	// skip UTF-8 BOM (written by Excel "CSV UTF-8")
+	if (line.compare(0, 3, "\xEF\xBB\xBF") == 0)
+		line.erase(0, 3);
+	if (!line.empty() && line[line.size()-1] == '\r')
+		line.erase(line.size()-1);
+
+	// auto-detect separator for files without tabs in header (CSV exported from spreadsheets)
+	char sepChar = m_separationCharacter;
+	if (sepChar == '\t' && line.find('\t') == std::string::npos) {
+		if (line.find(';') != std::string::npos)
+			sepChar = ';';
+		else if (line.find(',') != std::string::npos)
+			sepChar = ',';
+	}
+	bool useQuotes = (sepChar != '\t');
 	std::string sepChars;
-	sepChars.push_back(m_separationCharacter);
-	if (m_separationCharacter == ',')
+	sepChars.push_back(sepChar);
+	if (useQuotes) {
 		IBK::explode(line, m_captions, sepChars, IBK::EF_UseQuotes);
+		for (unsigned int i=0; i<m_captions.size(); ++i)
+			IBK::trim(m_captions[i], " \t\r\"");
+	}
 	else
 		IBK::explode(line, m_captions, sepChars, IBK::EF_NoFlags);
 	m_nColumns = (unsigned int)m_captions.size();
 	m_nRows = 0;
 	m_units.clear();
+	m_values.clear();
 	if (extractUnits) {
 		for (unsigned int i=0; i<m_captions.size(); ++i) {
 			const std::string & c = m_captions[i];
 			std::size_t pos = c.find_last_of("[");
 			std::size_t pos2 = c.find_last_of("]");
-			if (pos != std::string::npos && pos != std::string::npos && pos < pos2) {
+			if (pos != std::string::npos && pos2 != std::string::npos && pos < pos2) {
 				m_units.push_back(c.substr(pos+1, pos2-pos-1));
 				m_captions[i] = c.substr(0, pos);
 				IBK::trim(m_captions[i], " \t\r\"");
@@ -162,13 +175,14 @@ void CSVReader::parse(istream & in, bool headerOnly, bool extractUnits) {
 	}
 	if (headerOnly)
 		return;
+	int rowCount = 0;
 	while (std::getline(in, line)) {
-		++m_nRows; // also count empty rows, to get correct line numbers in error messages
+		++rowCount; // also count empty rows, to get correct line numbers in error messages
 		// skip empty rows
 		if (line.empty() || line.find_first_not_of("\n\r\t ") == std::string::npos)
 			continue;
 		std::vector<std::string> tokens;
-		if (m_separationCharacter == ',') {
+		if (useQuotes) {
 			IBK::explode(line, tokens, sepChars, IBK::EF_UseQuotes);
 			for (unsigned int i=0; i<tokens.size(); ++i) {
 				IBK::trim(tokens[i], " \t\r\"");
@@ -179,16 +193,19 @@ void CSVReader::parse(istream & in, bool headerOnly, bool extractUnits) {
 		// error: wrong column size
 		if (tokens.size() != m_nColumns) {
 			throw IBK::Exception(IBK::FormatString("Wrong number of columns in line #%1!")
-									.arg(m_nRows+1), FUNC_ID);
+									.arg(rowCount), FUNC_ID);
 		}
 		std::vector<double> values(m_nColumns);
 		for (unsigned int i=0; i<m_nColumns; ++i) {
+			// accept decimal comma (otherwise "1,5" would be silently parsed as 1)
+			if (sepChar != ',')
+				std::replace(tokens[i].begin(), tokens[i].end(), ',', '.');
 			try {
 				values[i] = IBK::string2val<double>(tokens[i]);
 			}
 			catch (IBK::Exception & ex) {
 				throw IBK::Exception( ex, IBK::FormatString("Error reading value in column %1 in line #%2.")
-									  .arg(i).arg(m_nRows+1), FUNC_ID);
+									  .arg(i).arg(rowCount), FUNC_ID);
 			}
 		}
 		m_values.push_back(values);

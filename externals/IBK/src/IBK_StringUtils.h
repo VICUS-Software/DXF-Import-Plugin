@@ -262,9 +262,15 @@ std::string vector2string(const std::vector<T>& vec, std::string separator = ", 
 */
 bool extract_keyword(const std::string& line, std::string& keyword, std::string& value);
 
+/*! Extracts the content between parentheses from a string, e.g. "blabla(some text)" returns "some text".
+	\param src Source string of format "Band(some text)" or "Band"
+	\param str Content between parentheses (only set if ERT_Success is returned).
+	\return Returns ERT_Success if () was part of the string, ERT_NoParenthesis otherwise.
+*/
+ExtractResultType extractFromParenthesis(const std::string & src, std::string & str);
+
 /*! Extracts a value from paranthesis within a string, "blabla(15)". */
 unsigned int extractFromParenthesis(const std::string & src, unsigned int defaultValue);
-
 
 /*! Extracts a value from paranthesis within a string, "blabla(15)".
 	\param src Source string of format "Band(12)" or "Band"

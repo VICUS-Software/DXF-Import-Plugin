@@ -92,6 +92,13 @@ linux-g++ | linux-g++-64 | macx {
 	QMAKE_CXXFLAGS   *= -fPIC
 }
 
+# Qt 6.9's qyieldcpu.h uses the ARM ACLE intrinsic __yield() without including <arm_acle.h>.
+# Force-include it on Apple Silicon so the intrinsic is declared (recent clang turns the
+# implicit declaration into a hard error). Same workaround as in the top-level CMakeLists.txt.
+macx:contains(QMAKE_HOST.arch, arm64) {
+	QMAKE_CXXFLAGS   += -include arm_acle.h
+}
+
 
 #
 # code sanitizer checks

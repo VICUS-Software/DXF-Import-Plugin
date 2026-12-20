@@ -132,7 +132,7 @@ void TridiagMatrix::serialize(void* & dataPtr) const {
 
 
 void TridiagMatrix::deserialize(void* & dataPtr) {
-	const char * const FUNC_ID = "[TridiagMatrix::deserialize]";
+	FUNCID(TridiagMatrix::deserialize);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type
@@ -151,7 +151,7 @@ void TridiagMatrix::deserialize(void* & dataPtr) {
 
 
 void TridiagMatrix::recreate(void* & dataPtr) {
-	const char * const FUNC_ID = "[TridiagMatrix::recreate]";
+	FUNCID(TridiagMatrix::recreate);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type

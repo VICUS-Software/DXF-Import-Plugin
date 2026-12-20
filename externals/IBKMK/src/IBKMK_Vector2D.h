@@ -72,8 +72,8 @@ public:
 				IBK::nearly_equal<digits>(m_y, other.m_y);
 	}
 
-	/*! returns distance to other vector */
-	double distanceTo(const Vector2D &v){
+	/*! Returns distance to other vector. */
+	double distanceTo(const Vector2D & v) const {
 		return Vector2D(*this - v).magnitude();
 	}
 

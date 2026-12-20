@@ -123,12 +123,6 @@ public:
 		return !(lhs == rhs);
 	}
 
-	/*! Data element name, used mark a color as invalid, or to label a color.
-		\todo This should not be part of the base IBK::Color class, but belongs to a derived
-		class "ExtendedColor" or "NamedColor"...
-	*/
-	std::string		m_name;
-
 	unsigned int	m_red;		///< Red channel, 0..255
 	unsigned int	m_green;	///< Green channel, 0..255
 	unsigned int	m_blue;		///< Blue channel, 0..255

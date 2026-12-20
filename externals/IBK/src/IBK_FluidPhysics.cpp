@@ -3,13 +3,6 @@
 #include "IBK_assert.h"
 
 #include <cmath>
-#include <algorithm>
-
-/*! Reynolds number where flow switches from laminar to transition state for a pipe. */
-#define RE_LAMINAR		2300.0	///< VDI Wärmeatlas 11. Auflage  G1 1
-
-/*! Reynolds number where flow switches from transition state to turbulent for a pipe.*/
-#define RE_TURBULENT	10000.0	///< VDI Wärmeatlas 11. Auflage G1 1
 
 namespace IBK {
 
@@ -47,7 +40,7 @@ double NusseltNumber(double reynolds, double prandtl, double l, double d) {
 	}
 
 	// pure turbulent flow
-	return NusseltNumberTurbulent(reynolds, prandtl, d, l);
+	return NusseltNumberTurbulent(reynolds, prandtl, l, d);
 }
 
 
@@ -125,31 +118,17 @@ double fast_log10(double x) {
 	return std::log(x) * 0.4342944819032518; // 1/ln(10)
 }
 
-double FrictionFactorColebrook(double reynolds, double relativeRoughness, int maxIterations, double tolerance) {
-	// Serghides' explicit approximation as initial guess
-	double A = -2 * fast_log10(relativeRoughness / 3.7 + 12 / reynolds);
-	double B = -2 * fast_log10(relativeRoughness / 3.7 + 2.51 * A / reynolds);
-	double C = -2 * fast_log10(relativeRoughness / 3.7 + 2.51 * B / reynolds);
+double FrictionFactorColebrook(double reynolds, double relativeRoughness) {
+	// Serghides' explicit solution of the Colebrook equation, accurate to ~0.1 % in f.
+	// No fixed-point refinement: this runs in the innermost loop of the hydraulic network
+	// solver, and a deterministic evaluation avoids iteration-count noise in FD Jacobians.
+	const double ar = relativeRoughness / 3.7;
+	double A = -2 * fast_log10(ar + 12 / reynolds);
+	double B = -2 * fast_log10(ar + 2.51 * A / reynolds);
+	double C = -2 * fast_log10(ar + 2.51 * B / reynolds);
 
-	double f = std::pow((A - (B - A) * (B - A) / (C - 2 * B + A)), -2);
-
-	// Precompute constants
-	const double a = relativeRoughness / 3.7;
-	const double b = 2.51 / reynolds;
-
-	for (int i = 0; i < maxIterations; ++i) {
-		double f_sqrt = std::sqrt(f);
-		double rhs = a + b / f_sqrt;
-		double f_new = 0.25 / std::pow(fast_log10(rhs), 2);
-
-		if (std::abs(f - f_new) < tolerance) {
-			return f_new;
-		}
-
-		f = f_new;
-	}
-
-	return f;
+	double x = A - (B - A) * (B - A) / (C - 2 * B + A);
+	return 1.0 / (x * x);
 }
 
 // Water properties class

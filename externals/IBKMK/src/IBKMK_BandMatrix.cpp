@@ -72,7 +72,7 @@ void BandMatrix::resize(unsigned int n, unsigned int mu, unsigned int ml, unsign
 
 
 int BandMatrix::lu() {
-	const char * const FUNC_ID = "[BandMatrix::lu]";
+	FUNCID(BandMatrix::lu);
 	if (m_n == 0)
 		throw IBK::Exception("Matrix is empty.", FUNC_ID);
 	unsigned int n_1 = static_cast<unsigned int>(m_n) - 1;
@@ -272,7 +272,7 @@ void BandMatrix::serialize(void* & dataPtr) const {
 
 
 void BandMatrix::deserialize(void* & dataPtr) {
-	const char * const FUNC_ID = "[BandMatrix::deserialize]";
+	FUNCID(BandMatrix::deserialize);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type
@@ -301,7 +301,7 @@ void BandMatrix::deserialize(void* & dataPtr) {
 
 
 void BandMatrix::recreate(void* & dataPtr) {
-	const char * const FUNC_ID = "[BandMatrix::recreate]";
+	FUNCID(BandMatrix::recreate);
 	char matType = *(char*)dataPtr;
 	dataPtr = (char*)dataPtr + sizeof(char);
 	// check for valid matrix type

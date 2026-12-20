@@ -49,13 +49,20 @@
 #endif
 
 #include <string>
+#include <vector>
 #include <map>
-#include <iosfwd>
+#include <istream>
+#include <ostream>
 #include <ctime>
 
-#include "IBK_StringUtils.h"
-
 namespace IBK {
+
+class Path;
+
+/*! Maps path placeholder names (without "${" and "}") to paths, e.g. "Project Directory" -> "/home/user/projects".
+	Used by Path::withReplacedPlaceholders().
+*/
+typedef std::map<std::string, Path> PlaceholderMap;
 
 /*! \brief Class contains a directory or a file with its path (relative or absolute).
 
@@ -389,7 +396,7 @@ public:
 		the returning path is equal to the existing.
 		\code
 			IBK::Path path("${my path}/fname.txt");
-			std::map<string,IBK::Path> placeholders;
+			IBK::PlaceholderMap placeholders;
 			placeholders["my path"] = "C:\\data";
 			// we call replace_path_placeholders to get the full path
 			IBK::Path fullpath = path.withReplacedPlaceholders(placeholders);
@@ -408,7 +415,7 @@ public:
 			// fullpath3 -> "D:/projects/materials/mat1.m6"
 		\endcode
 	*/
-	Path withReplacedPlaceholders(const std::map<std::string, Path> & placeHoldersMap) const;
+	Path withReplacedPlaceholders(const PlaceholderMap & placeHoldersMap) const;
 
 	/*! Convenience function, used to extract path placeholders in {xxx} format (placeholder is enclosed in curly braces).
 		\param placeholderName Here the placeholder will be stored in.
@@ -639,6 +646,13 @@ public:
 	*/
 	static Path fromURI(std::string uripath);
 
+	/*! Takes the string and replaces all characters not in [0..9][a..z][A...Z][-_[]() ] with _. Also
+		trims the string from leading/trailing whitespaces.
+		Spaces in the middle of the string are allowed.
+		\note When passing a path with extension, the . will be replaced by a _
+	*/
+	static std::string replaceInvalidPathChars(const std::string & pathWithoutExtension);
+
 	// Operators
 
 	/*! Compares the two paths by just comparing there string represantation.*/
@@ -709,21 +723,21 @@ protected:
 	bool isDrive() const;
 #endif // defined(_WIN32)
 
-	/*! Helper function for user in removeRelativeParts().*/
-	static void removeRelativeParts(std::vector<std::string>& branches);
-
-	/*! Removes any trailing slashes or backslashes from file path. */
-	void remove_trailing_slash(std::string& path) const;
-
-	/*! Removes any leading slashes or backslashes from file path and returns the result. */
-	std::string remove_trailing_slash_copy(const std::string& path) const;
-
 	/*!	Set the internal path, trims it and replaces
 		backslashes by slashes, relative path parts, a leading local path
 		and trailing slashes are removed. Windows drive letters are converted
 		to upper case letters.
 	*/
 	void set(const std::string& path);
+
+	/*! Helper function for user in removeRelativeParts().*/
+	static void removeRelativeParts(std::vector<std::string>& branches);
+
+	/*! Removes any trailing slashes or backslashes from file path. */
+	static void removeTrailingSlash(std::string& path);
+
+	/*! Removes any leading slashes or backslashes from file path and returns the result. */
+	static std::string removeTrailingSlashCopy(const std::string& path);
 
 	/*! Internal string representation of path.
 		UTF8 encoded, other rules see description of IBK::Path.

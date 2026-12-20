@@ -260,7 +260,7 @@ private:
 	Polygon2D								m_polyline;
 
 	/*! Dirty flag, set to true whenever anything is modified that affects the 3D vertex coordinates. */
-	mutable	bool							m_dirty;
+	mutable	bool							m_dirty = true;
 	/*! Cached 3D vertexes, updated upon access when dirty is true. */
 	mutable	std::vector<IBKMK::Vector3D>	m_vertexes;
 

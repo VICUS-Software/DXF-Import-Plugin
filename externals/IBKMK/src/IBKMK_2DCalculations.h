@@ -41,6 +41,7 @@
 
 #include "IBKMK_Vector2D.h"
 #include "IBKMK_Polygon2D.h"
+#include "IBKMK_Constants.h"
 
 namespace IBKMK {
 
@@ -97,7 +98,7 @@ int pointInPolygonFuzzy(const std::vector<Vector2D>& polygon, const Vector2D& p,
 /*! Eliminates collinear points in a polygon.
 	All points that are closer together than the provided epsilon will be merged.
 */
-void eliminateCollinearPoints(std::vector<IBKMK::Vector2D> & polygon, double epsilon = 1e-4);
+void eliminateCollinearPoints(std::vector<IBKMK::Vector2D> & polygon, double epsilon = GEOM_TOL);
 
 /*! Takes the vector v and enlarges the current bounding box defined through 'minVec' and 'maxVec'. */
 void enlargeBoundingBox(const IBKMK::Vector2D & v, IBKMK::Vector2D & minVec, IBKMK::Vector2D & maxVec);

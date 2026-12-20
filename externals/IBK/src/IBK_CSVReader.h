@@ -54,6 +54,9 @@ public:
 	CSVReader() : m_separationCharacter('\t'), m_nColumns(0), m_nRows(0) {}
 
 	/*! Reads table from a file.
+		If m_separationCharacter is tab (default) and the header line has no tab, ';' or ',' is detected
+		from the header line instead. Unless columns are comma-separated, ',' is accepted as decimal separator.
+		A leading UTF-8 BOM is skipped.
 		\param filename Input file name.
 	*/
 	void read(const IBK::Path & filename, bool headerOnly = false, bool extractUnits = false);
@@ -66,7 +69,7 @@ public:
 	/*! Utility function to test if a file has tab-separated values or is written in Excel flavor, with , and quotation characters. */
 	static bool haveTabSeparationChar(const IBK::Path & filename);
 
-	/*! Separation character for different tabulator columns. */
+	/*! Separation character for different tabulator columns (tab enables auto-detection, see read()). */
 	char								m_separationCharacter;
 	/*! Tabulator captions: columns of the first line. */
 	std::vector<std::string>			m_captions;
@@ -84,6 +87,12 @@ public:
 
 private:
 
+	/*! Central parsing function. Upon return (without exception) consistency is guaranteed:
+		m_nRows = m_values.size()
+		m_values[...].size() = m_nColumns
+		m_captions.size() = m_nColumns
+		m_units.size() = m_nColumns (if extractUnits = true)
+	*/
 	void parse(std::istream & in, bool headerOnly = false, bool extractUnits = false);
 };
 

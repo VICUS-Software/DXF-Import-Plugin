@@ -12,6 +12,12 @@ namespace IBK {
 	The formulas are mainly taken from the 'VDI Wärmeatlas 11. Auflage 2013 chapt. G1 4'.
 */
 
+/*! Reynolds number where pipe flow switches from laminar to transition state (VDI Wärmeatlas 11. Auflage G1 1). */
+constexpr double RE_LAMINAR = 2300.0;
+
+/*! Reynolds number where pipe flow switches from transition state to turbulent (VDI Wärmeatlas 11. Auflage G1 1). */
+constexpr double RE_TURBULENT = 10000.0;
+
 /*! Calculates Reynolds number [-] of a moving fluid for a pipe.
 	\param v Mean fluid flow velocity [m/s]
 	\param kinVis Fluid kinematic viscosity [m2/s]
@@ -85,13 +91,12 @@ double FrictionFactorSwamee(const double &reynolds, const double &d, const doubl
 double PipeFrictionFactor(const double &reynolds, const double &d, const double &roughness);
 
 
-/*! Calculates the darcy friction factor [-] for turbulent state using the iterative Colebrook-White equation.
+/*! Calculates the darcy friction factor [-] for turbulent state from the Colebrook-White equation,
+	using Serghides' explicit solution (accurate to about 0.1 % in f).
 	\param reynolds Reynolds number [-]
 	\param relativeRoughness roughness divivded by diameter [-]
-	\param maxIterations [-]
-	\param tolerance of calculation [-]
 */
-double FrictionFactorColebrook(double reynolds, double relativeRoughness, int maxIterations = 10, double tolerance = 1e-6);
+double FrictionFactorColebrook(double reynolds, double relativeRoughness);
 
 /*! Class which can deliver fluid properties for a Water-Glycol mixture depending on temperature.*/
 class WaterMixProperties {

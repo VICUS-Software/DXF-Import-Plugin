@@ -621,7 +621,7 @@ std::string Path::placeholderString() const {
 	return m_path.substr(pos1 + 1, pos2 - pos1 - 1);
 }
 
-Path Path::withReplacedPlaceholders(const std::map<std::string, Path> & placeHoldersMap) const {
+Path Path::withReplacedPlaceholders(const PlaceholderMap & placeHoldersMap) const {
 
 	/// \todo check if this code works against the following lines:
 	/*! Tries to exchange existing placeholders by path from the given map.
@@ -629,7 +629,7 @@ Path Path::withReplacedPlaceholders(const std::map<std::string, Path> & placeHol
 		the returning path is equal to the existing.
 		\code
 			IBK::Path path = "${my path}/fname.txt";
-			std::map<string,IBK::Path> placeholders;
+			IBK::PlaceholderMap placeholders;
 			placeholders["my path"] = "C:\\data";
 			// we call replace_path_placeholders to get the full path
 			IBK::Path fullpath = path.withReplacedPlaceholders(placeholders);
@@ -667,7 +667,7 @@ Path Path::withReplacedPlaceholders(const std::map<std::string, Path> & placeHol
 			IBK::Path placeholderPath;
 			std::string completePlaceholder;
 			std::string currentBranch = *bit;
-			for (std::map<std::string,IBK::Path>::const_iterator pit = placeHoldersMap.begin(); pit != placeHoldersMap.end(); ++pit) {
+			for (IBK::PlaceholderMap::const_iterator pit = placeHoldersMap.begin(); pit != placeHoldersMap.end(); ++pit) {
 				completePlaceholder = "$" + bracketBegin + pit->first + bracketEnd;
 				if (currentBranch == completePlaceholder) {
 					if (pit->second.str().empty())
@@ -726,7 +726,7 @@ Path Path::withReplacedPlaceholders(const std::map<std::string, Path> & placeHol
 		std::string::size_type pos2 = newPathString.find(bracketEnd, pos);
 		if (pos != std::string::npos) {
 			std::string allPlaceholders;
-			for (std::map<std::string,IBK::Path>::const_iterator it = placeHoldersMap.begin();
+			for (IBK::PlaceholderMap::const_iterator it = placeHoldersMap.begin();
 				it != placeHoldersMap.end(); ++it)
 			{
 				if (!allPlaceholders.empty())
@@ -1026,10 +1026,10 @@ std::time_t Path::fileTime() const{
 
 
 void Path::makeFatCompatible() {
-	IBK::replace_string(m_path, ":", "_");
-	IBK::replace_string(m_path, "&", "_");
-	IBK::replace_string(m_path, "?", "_");
-	IBK::replace_string(m_path, "*", "_");
+	m_path = IBK::replace_string(m_path, ":", "_");
+	m_path = IBK::replace_string(m_path, "&", "_");
+	m_path = IBK::replace_string(m_path, "?", "_");
+	m_path = IBK::replace_string(m_path, "*", "_");
 }
 
 
@@ -1383,7 +1383,7 @@ bool Path::setCurrent(const IBK::Path & p){
 
 bool Path::makePath( const IBK::Path & p ) {
 
-	const char* FUNC_ID = "[IBK_Path::makePath]";
+	FUNCID(Path::makePath);
 
 	if( !p.isValid() )
 		return false;
@@ -1475,7 +1475,7 @@ bool Path::remove(const IBK::Path & p, bool quiet) {
 	}
 
 #if defined(_WIN32)
-	const char* FUNC_ID = "[Path::remove]";
+	FUNCID(Path::remove);
 
 	if( !p.exists()) {
 		if( !quiet)
@@ -1758,7 +1758,6 @@ bool Path::move(const IBK::Path & source, const IBK::Path & target){
 	#error Write this for your compiler
 	return false;
 #endif
-
 }
 
 
@@ -1780,6 +1779,40 @@ Path Path::fromURI(std::string uripath) {
 		}
 	}
 	return IBK::Path(uripath);
+}
+
+
+std::string Path::replaceInvalidPathChars(const std::string & pathWithoutExtension) {
+	static std::string allowedChars;
+	if (allowedChars.empty()) {
+		for (int i='0'; i<='9'; ++i)
+			allowedChars += (char)i;
+		for (int i='a'; i<='z'; ++i)
+			allowedChars += (char)i;
+		for (int i='A'; i<='Z'; ++i)
+			allowedChars += (char)i;
+		// '.' is allowed so callers can safely pass filenames with extensions (the dot is not stripped).
+		allowedChars += "-_.[]() ";
+	}
+	// Transliterate German umlauts before the byte-by-byte filter below — UTF-8 encodes ä/ö/ü/ß as
+	// multi-byte sequences and the loop would otherwise replace each byte with '_', producing
+	// hard-to-read names like "W__rme" instead of "Waerme". The mapping is encoded as raw byte
+	// sequences (\xC3\xXX) so the result is independent of the source-file encoding the compiler
+	// happens to use.
+	std::string res = pathWithoutExtension;
+	res = IBK::replace_string(res, "\xC3\xA4", "ae"); // ä
+	res = IBK::replace_string(res, "\xC3\xB6", "oe"); // ö
+	res = IBK::replace_string(res, "\xC3\xBC", "ue"); // ü
+	res = IBK::replace_string(res, "\xC3\x84", "Ae"); // Ä
+	res = IBK::replace_string(res, "\xC3\x96", "Oe"); // Ö
+	res = IBK::replace_string(res, "\xC3\x9C", "Ue"); // Ü
+	res = IBK::replace_string(res, "\xC3\x9F", "ss"); // ß
+	for (unsigned int r=0; r<res.size(); ++r) {
+		if (std::find(allowedChars.begin(), allowedChars.end(), res[r]) == allowedChars.end())
+			res[r] = '_';
+	}
+	IBK::trim(res);
+	return res;
 }
 
 
@@ -1840,7 +1873,7 @@ void Path::removeRelativeParts(std::vector<std::string>& branches) {
 }
 
 
-void Path::remove_trailing_slash(std::string& path) const {
+void Path::removeTrailingSlash(std::string& path) {
 	if (path.empty() || path.size() == 1)
 		return;
 	std::string::size_type pos1 = path.rfind('/');
@@ -1852,7 +1885,7 @@ void Path::remove_trailing_slash(std::string& path) const {
 }
 
 
-std::string Path::remove_trailing_slash_copy(const std::string& path) const {
+std::string Path::removeTrailingSlashCopy(const std::string& path) {
 	if (path.empty())
 		return path;
 	std::string res = path;
@@ -1875,7 +1908,7 @@ void Path::set(const std::string& path) {
 	if (!m_path.empty())
 		std::replace(m_path.begin(), m_path.end(), '\\', '/');
 
-	remove_trailing_slash(m_path);
+	removeTrailingSlash(m_path);
 	removeRelativeParts();
 
 	// IBK::Path("./blub.txt") == "blub.txt"; //  (leading ./ is not stored)
@@ -1887,8 +1920,8 @@ void Path::set(const std::string& path) {
 	if ( m_path.size() >= 2 && m_path[1] == ':' ){
 		m_path = firstCharToUpperUtf8(m_path);
 	}
-
 }
+
 
 /*******************************
  *
@@ -1916,7 +1949,7 @@ Path::DirExistsResult Path::directoryExists(const std::string& dirname) const {
 
 #elif __GNUC__
 	struct stat buf;
-	std::string cleanPath = remove_trailing_slash_copy(dirname);
+	std::string cleanPath = removeTrailingSlashCopy(dirname);
 	int res = stat(cleanPath.c_str(), &buf);
 	if (res == -1) {
 		switch (errno) {

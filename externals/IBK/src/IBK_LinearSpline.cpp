@@ -326,7 +326,9 @@ double LinearSpline::slope(double x) const {
 	else						return m_slope.back();
 }
 
+
 // *** PRIVATE FUNCTIONS ***
+
 
 bool LinearSpline::makeSpline(std::string & errMsg) {
 	m_valid = false;
