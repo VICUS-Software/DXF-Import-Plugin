@@ -71,7 +71,9 @@ int WorkerThreadProgressDialog::run(WorkerThread * worker) {
 	return res;
 }
 
-// *** protected functions ***
+
+// *** PROTECTED FUNCTIONS ***
+
 
 void WorkerThreadProgressDialog::closeEvent(QCloseEvent * event) {
 	if (m_worker != nullptr && m_worker->isRunning()) {
@@ -85,7 +87,8 @@ void WorkerThreadProgressDialog::closeEvent(QCloseEvent * event) {
 }
 
 
-// *** private slots ***
+// *** PRIVATE SLOTS ***
+
 
 void WorkerThreadProgressDialog::onProgress(int stepNr, QString currentTask) {
 	m_currentTaskLabel->setText(currentTask);

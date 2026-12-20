@@ -36,6 +36,7 @@
 #ifndef QtExt_ConstructionGraphicsSceneVerticalH
 #define QtExt_ConstructionGraphicsSceneVerticalH
 
+#include "QtExt_global.h"
 #include "QtExt_ConstructionGraphicsSceneBase.h"
 #include "QtExt_GraphicsRectItemWithHatch.h"
 #include "QtExt_ConstructionLayer.h"
@@ -74,11 +75,10 @@ private:
 
 	/*! Draw a marker area rect.*/
 	void drawMarkerArea();
-
-	/*! Y-coordinate (top) of inner frame.*/
-	int					m_yiTop;
-	/*! Y-coordinate (bottom) of inner frame.*/
-	int					m_yiBottom;
+	/*! Left boundary for construction drawing in pixel.*/
+	int m_constructionLeftPixel;
+	/*! Right boundary for construction drawing in pixel.*/
+	int m_constructionRightPixel;
 };
 
 } // namespace QtExt

@@ -34,29 +34,12 @@
 */
 
 #include "QtExt_Conversions.h"
-#include "QtExt_Locale.h"
 
 #include <QRegularExpression>
 
+#include "QtExt_Locale.h"
+
 namespace QtExt {
-
-double QString2Double(const QString & str, bool * ok) {
-	bool myOk;
-	double val;
-	val = QtExt::Locale().toDouble(str, &myOk);
-	if (!myOk) {
-		val = str.toDouble(&myOk);
-		if (!myOk) {
-			if (ok != nullptr)
-				*ok = false;
-			return 0;
-		}
-	}
-	if (ok != nullptr)
-		*ok = true;
-	return val;
-}
-
 
 bool QString2Parameter(const QString & str, const std::string & keywordName, IBK::Parameter & para) {
 
@@ -66,7 +49,7 @@ bool QString2Parameter(const QString & str, const std::string & keywordName, IBK
 		return false; // fail
 
 	bool ok;
-	double val = QString2Double(tokens[0], &ok);
+	double val = QtExt::Locale().toDoubleWithFallback(tokens[0], &ok);
 	if (!ok)
 		return false; // failed
 
@@ -81,7 +64,6 @@ bool QString2Parameter(const QString & str, const std::string & keywordName, IBK
 	}
 
 	return true;
-
 }
 
 

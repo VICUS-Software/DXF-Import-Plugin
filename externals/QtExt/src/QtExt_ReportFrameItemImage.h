@@ -36,16 +36,16 @@
 #ifndef QtExt_ReportFrameItemImageH
 #define QtExt_ReportFrameItemImageH
 
+#include "QtExt_global.h"
 #include "QtExt_ReportFrameItemBase.h"
 #include "QtExt_TextFrame.h"
-#include "QtExt_global.h"
 
 namespace QtExt {
 
 class QtExt_EXPORT ReportFrameItemImage : public QtExt::ReportFrameItemBase
 {
 public:
-	ReportFrameItemImage(const QPixmap* pixmap, QPaintDevice* paintDevice, double width, double spaceAfter = 0, double spaceBefore = 0, bool canPageBreakAfter = false);
+	ReportFrameItemImage(const QPixmap* pixmap, QPaintDevice* paintDevice, double width, double spaceAfter = 0, double spaceBefore = 0, bool canPageBreakAfter = false, double maxHeight = 0);
 
 	/*! Create a surrounding rect based on the current settings and the given paintDevice and width.
 		This base version create a rect with the whole width and the height based on space before and after.
@@ -55,8 +55,14 @@ public:
 	/*! Draw the item with the given painter at the given position and set the position for the next item.*/
 	virtual void drawItem(QPainter* painter, QPointF& pos) override;
 
+	/*! Appends the pixmap as a figure block; the pixmap is already a raster, so it is passed on as it is
+		instead of being painted into a second one.*/
+	virtual void appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const override;
+
 private:
 	const QPixmap		*m_image;
+	/*! Largest height the image may occupy, in device pixels; 0 caps it at the item width. */
+	double				m_maxHeight;
 };
 
 } // namespace QtExt

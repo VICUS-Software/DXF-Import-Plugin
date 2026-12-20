@@ -38,6 +38,7 @@
 
 #include <QPlainTextEdit>
 
+
 #include "QtExt_global.h"
 
 namespace QtExt {
@@ -65,8 +66,10 @@ public:
 
 	void clearColumnMarker();
 
-    QColor highlightColor() const;
-    void setHighlightColor(const QColor &newHighlightColor);
+	/*! Returns the color used to highlight the current line. */
+	QColor highlightColor() const;
+	/*! Sets the color used to highlight the current line. */
+	void setHighlightColor(const QColor & newHighlightColor);
 
 protected:
 	/*! Adapt the line numbering area.*/
@@ -114,8 +117,8 @@ private:
 	/*! Updates the line numbering area width in case of change in edit block number.*/
 	void updateLineNumberAreaWidth(int newBlockCount);
 
-    /*! Highlights the current line with given color.*/
-    void highlightCurrentLine();
+	/*! Highlights the current line with given color.*/
+	void highlightCurrentLine();
 
 	/*! Updates the line numbering area in case of change in edit content.*/
 	void updateLineNumberArea(const QRect &, int);
@@ -130,7 +133,7 @@ private:
 	int						m_topMargin;
 	int						m_charWidth;
 	int						m_leftMargin;
-    QColor                  m_highlightColor = Qt::yellow;
+	QColor					m_highlightColor = Qt::yellow;
 };
 
 class QtExt_EXPORT LineNumberAereaWidget : public QWidget

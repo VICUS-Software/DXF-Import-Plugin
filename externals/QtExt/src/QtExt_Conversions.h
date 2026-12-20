@@ -36,14 +36,14 @@
 #ifndef QtExt_ConversionsH
 #define QtExt_ConversionsH
 
-#include <QVector3D>
-#include <QVector4D>
 #include <QColor>
 #include <QString>
+#include <QVector3D>
+#include <QVector4D>
 
 #include <IBK_MultiLanguageString.h>
-#include <IBK_Path.h>
 #include <IBK_Parameter.h>
+#include <IBK_Path.h>
 
 #include "QtExt_global.h"
 
@@ -71,9 +71,6 @@ inline IBK::Path QString2Path(const QString & str) {
 inline QString Path2String(const IBK::Path & p) {
 	return QString::fromUtf8(p.c_str());
 }
-
-/*! Combines QLocale().toDouble() and str.toDouble(). */
-QtExt_EXPORT double QString2Double(const QString & str, bool * ok = nullptr);
 
 /*! Converts a text "121 m" into a parameter. */
 QtExt_EXPORT bool QString2Parameter(const QString & str, const std::string & keywordName, IBK::Parameter & para);

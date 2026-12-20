@@ -36,6 +36,10 @@
 #ifndef QtExt_StyleH
 #define QtExt_StyleH
 
+#include <QColor>
+#include <QIcon>
+#include <QRect>
+#include <QSize>
 #include <QString>
 #include <QWidget>
 
@@ -62,12 +66,32 @@ public:
 	static QString AlternativeEditFieldBackground;
 	/*! Background color when input is in invalid state. */
 	static QString ErrorEditFieldBackground;
-	/*! Background color when input is read-only. */
-	static QString ReadOnlyEditFieldBackground;
+	/*! Border color of the error message that pops up below an invalid input (ValidatingLineEdit). */
+	static QString ErrorEditFieldBorder;
+	/*! Background color of a read-only field that shows an important result (ValidatingLineEdit::setHighlighted()). */
+	static QString HighlightedEditFieldBackground;
+	/*! Text color of highlighted result fields and labels. */
+	static QString HighlightedEditFieldText;
 
 	static QString AlternativeBackgroundBright;
 	static QString AlternativeBackgroundDark;
 	static QString AlternativeBackgroundText;
+
+	static QString ToolBoxPageBackground;
+	static QString ToolBoxPageEdge;
+
+	static unsigned int PANEL_BUTTON_SIZE;
+	static unsigned int SOUTH_PANEL_HEIGHT;
+	static unsigned int EAST_PANEL_WIDTH;
+	static unsigned int WEST_PANEL_WIDTH;
+
+	/*! The font size for the tables. */
+	static unsigned int TABLE_VIEW_FONT_SIZE;
+
+	/*! This function configures sizes based on screen resolution and scaling factor.
+		Call this function once the application object has been created.
+	*/
+	static void setup();
 
 	/*! This adjusts layout and palette style of a QtExt::FeatureWidget.
 		This function expects a content widget as second widget of the
@@ -94,6 +118,38 @@ public:
 		\sa adjustScrollAreaWithFeatureWidgets
 	*/
 	static void adjustScrollAreaWithFeaturePropertyWidgets(QWidget * widget);
+
+	/*! Linear mix of the RGB channels of \a a and \a b, t = 0 gives \a a, t = 1 gives \a b.
+		The alpha channel is taken from \a a.
+	*/
+	static QColor mixColors(const QColor & a, const QColor & b, double t);
+
+	/*! Returns \a icon in one solid color, for icons on accent filled buttons where the colors of the icon
+		theme would vanish.
+	*/
+	static QIcon solidIcon(const QIcon & icon, const QSize & size, const QColor & color, qreal devicePixelRatio);
+
+	/*! Area a dialog can use on the screen it opens on, without task bar and window frame.
+		This is the screen of the parent window, or the dialog's own screen without a parent.
+		Null rectangle if there is no screen.
+	*/
+	static QRect availableDialogArea(const QWidget * dialog);
+
+	/*! Sets the minimum size of \a dialog to a share of the available dialog area, but at least \a minimumSize.
+		The minimum size never exceeds the available area.
+		\param widthShare Share of the available width [0..1]
+		\param heightShare Share of the available height [0..1]
+	*/
+	static void setMinimumSizeOnScreen(QWidget * dialog, double widthShare, double heightShare,
+									   const QSize & minimumSize);
+
+	/*! Resizes \a dialog to a share of the available dialog area and centers it there.
+		The dialog is at least as large as its minimum size and \a requiredSize, but never exceeds the available area.
+		\param widthShare Share of the available width [0..1]
+		\param heightShare Share of the available height [0..1]
+	*/
+	static void resizeToScreen(QWidget * dialog, double widthShare, double heightShare,
+							   const QSize & requiredSize = QSize());
 
 private:
 	/*! This will adjust the content widget and also its layout if set.

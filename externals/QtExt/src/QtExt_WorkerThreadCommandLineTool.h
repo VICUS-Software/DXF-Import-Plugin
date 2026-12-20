@@ -4,8 +4,8 @@
 #include <QObject>
 #include <QProcess>
 
-#include "QtExt_WorkerThread.h"
 #include "QtExt_global.h"
+#include "QtExt_WorkerThread.h"
 
 namespace QtExt {
 

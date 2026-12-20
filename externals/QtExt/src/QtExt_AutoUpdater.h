@@ -168,11 +168,19 @@ public:
 								 QString downloadUrl, QString &downloadFilePath,
 								 std::string & downloadedFileMD5, bool & rejected);
 
+	/*! Converts a plain text change log section into an html fragment. Text that already starts with '<' is
+		returned unchanged.
+		Syntax: a line underlined with '===' becomes h1, underlined with '---' becomes h2, lines starting with
+		"- " become list items (indented lines continue the item), a line directly followed by a list becomes h3,
+		all other lines are joined into paragraphs separated by empty lines.
+	*/
+	static QString changeLogToHtml(const QString & changeLog);
+
 	/*! MD5 hash of downloaded file (empty if nothing was downloaded). */
 	std::string				m_downloadedFileMD5;
 	/*! Change log text (may have [lang::xx] separators and html text). */
 	QString					m_changeLogText;
-	/*! Change log text, separated by language. */
+	/*! Change log text, separated by language, as html fragment (see changeLogToHtml()). */
 	QMap<QString, QString>	m_changeLogLanguageText;
 	/*! New version available on server for current platform. */
 	QString					m_newVersion;

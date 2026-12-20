@@ -51,7 +51,7 @@
 #include "QtExt_Constants.h"
 #include "QtExt_PushButton.h"
 #include "QtExt_PanelButton.h"
-
+#include "QtExt_Style.h"
 
 namespace QtExt {
 
@@ -138,14 +138,14 @@ void ViewBase::initPanels(QWidget * centerPanel, QWidget * westPanel,
 	if (southPanel != NULL) {
 		m_spEastButton = new PanelButton( this, PanelButton::DD_EAST );
 		m_spEastButton->setShortcut(QKeySequence());
-		m_spEastButton->setMaximumWidth(PANEL_BUTTON_SIZE);
+		m_spEastButton->setMaximumWidth(Style::PANEL_BUTTON_SIZE);
 //		m_spEastButton->setMaximumHeight(SOUTH_PANEL_HEIGHT);
 		m_spEastButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 //		m_spEastButton->setFlat(true);
 
 		m_spWestButton = new PanelButton( this, PanelButton::DD_WEST );
 		m_spWestButton->setShortcut(QKeySequence());
-		m_spWestButton->setMaximumWidth(PANEL_BUTTON_SIZE);
+		m_spWestButton->setMaximumWidth(Style::PANEL_BUTTON_SIZE);
 //		m_spWestButton->setMaximumHeight(SOUTH_PANEL_HEIGHT);
 		m_spWestButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
 //		m_spWestButton->setFlat(true);
@@ -168,7 +168,7 @@ void ViewBase::initPanels(QWidget * centerPanel, QWidget * westPanel,
 		QHBoxLayout * hlay_south = new QHBoxLayout();
 		QVBoxLayout * vlay_south = new QVBoxLayout();
 		m_widgetBottomPart->setSizePolicy(southPanel->sizePolicy());
-		m_widgetBottomPart->resize(southPanel->width(), QtExt::SOUTH_PANEL_HEIGHT);
+		m_widgetBottomPart->resize(southPanel->width(), Style::SOUTH_PANEL_HEIGHT);
 		m_widgetBottomPart->setLayout(vlay_south);
 		hlay_south->addWidget(m_spWestButton);
 		hlay_south->addWidget(southPanel);

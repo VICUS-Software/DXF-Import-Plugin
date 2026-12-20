@@ -250,12 +250,7 @@ void RichTextEditWidget::setupTextActions()
 	comboFont = new QFontComboBox(tb);
 	tb->addWidget(comboFont);
 
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
 	connect(comboFont, &QComboBox::textActivated, this, &RichTextEditWidget::textFamily);
-#else
-	typedef void (QComboBox::*QComboStringSignal)(const QString &);
-	connect(comboFont, static_cast<QComboStringSignal>(&QComboBox::activated), this, &RichTextEditWidget::textFamily);
-#endif
 	comboSize = new QComboBox(tb);
 	comboSize->setObjectName("comboSize");
 	tb->addWidget(comboSize);
@@ -266,11 +261,7 @@ void RichTextEditWidget::setupTextActions()
 		comboSize->addItem(QString::number(size));
 	comboSize->setCurrentIndex(standardSizes.indexOf(QApplication::font().pointSize()));
 
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
 	connect(comboSize, &QComboBox::textActivated, this, &RichTextEditWidget::textSize);
-#else
-	connect(comboSize, static_cast<QComboStringSignal>(&QComboBox::activated), this, &RichTextEditWidget::textSize);
-#endif
 }
 
 void RichTextEditWidget::textBold() {

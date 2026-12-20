@@ -80,5 +80,31 @@
         <file>gfx/smartlabel_warning.svg</file>
         <file>gfx/smartlabel_critical.svg</file>
         <file>gfx/smartlabel_success.svg</file>
+        <file>gfx/smartlabel_info.png</file>
+        <file>gfx/smartlabel_info@2x.png</file>
+        <file>gfx/smartlabel_warning.png</file>
+        <file>gfx/smartlabel_warning@2x.png</file>
+        <file>gfx/smartlabel_critical.png</file>
+        <file>gfx/smartlabel_critical@2x.png</file>
+        <file>gfx/smartlabel_success.png</file>
+        <file>gfx/smartlabel_success@2x.png</file>
+        <file>gfx/tooltiplabel_question_light.png</file>
+        <file>gfx/tooltiplabel_question_light@2x.png</file>
+        <file>gfx/tooltiplabel_question_dark.png</file>
+        <file>gfx/tooltiplabel_question_dark@2x.png</file>
+        <file>gfx/tooltiplabel_info_light.png</file>
+        <file>gfx/tooltiplabel_info_light@2x.png</file>
+        <file>gfx/tooltiplabel_info_dark.png</file>
+        <file>gfx/tooltiplabel_info_dark@2x.png</file>
+        <file>gfx/tooltiplabel_info_light_hover.png</file>
+        <file>gfx/tooltiplabel_info_light_hover@2x.png</file>
+        <file>gfx/tooltiplabel_info_dark_hover.png</file>
+        <file>gfx/tooltiplabel_info_dark_hover@2x.png</file>
+        <file>gfx/tooltiplabel_info_selected_light.png</file>
+        <file>gfx/tooltiplabel_info_selected_light@2x.png</file>
+        <file>gfx/tooltiplabel_info_selected_dark.png</file>
+        <file>gfx/tooltiplabel_info_selected_dark@2x.png</file>
+        <file>gfx/report/logo-vicus.png</file>
+        <file>gfx/report/logo-vicus-white.png</file>
     </qresource>
 </RCC>

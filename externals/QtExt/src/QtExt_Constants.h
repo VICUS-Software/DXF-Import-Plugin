@@ -41,15 +41,6 @@
 
 namespace QtExt {
 
-/*! New variables defition */
-extern unsigned int PANEL_BUTTON_SIZE;
-extern unsigned int SOUTH_PANEL_HEIGHT;
-extern unsigned int EAST_PANEL_WIDTH;
-extern unsigned int WEST_PANEL_WIDTH;
-
-/*! The font size for the tables. */
-extern unsigned int TABLE_VIEW_FONT_SIZE;
-
 extern QColor WINDOW_COLOR_DARKGRAY;
 extern QColor WINDOW_COLOR_GRAY;
 
@@ -148,7 +139,5 @@ extern QColor ColorSalt;
 */
 
 } // namespace QtExt
-
-
 
 #endif // QtExt_ConstantsH

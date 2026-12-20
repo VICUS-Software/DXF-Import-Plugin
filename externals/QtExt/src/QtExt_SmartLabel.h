@@ -43,14 +43,18 @@
 
 namespace QtExt {
 
-/*! A label styled as a notice box with an icon, palette-derived background
-	color and a rounded border.  Supports four modes: Info, Warning, Critical
-	and Success, each with its own icon and color scheme.
+/*! A label for hints and notices. The default mode Hint draws only plain muted text, for
+	permanent descriptions. The modes Info, Warning, Critical and Success style the label as a
+	notice box with an icon, a faintly tinted background and a thin rounded border, each with
+	its own icon and tint; the text is drawn in the palette's text color.
+	Set a mode other than Hint via setMode() or the 'mode' property in the .ui file.
 
 	The widget paints itself entirely in paintEvent: rounded background,
-	SVG icon (re-tinted in dark mode) and word-wrapped text laid out via
-	QTextLayout. The QLabel base is kept for accessibility and Designer
-	promotion compatibility; QLabel's own text rendering is bypassed.
+	SVG icon (re-tinted per mode) and word-wrapped text laid out via
+	QTextLayout. The text is stored in the QLabel base (set via QLabel::setText(), the
+	'text' property or the .ui file) and treated as plain text, where '\n' starts a new line.
+	QLabel's own text rendering is bypassed. In a notice box higher than its content, icon and text are
+	centered vertically.
 */
 class QtExt_EXPORT SmartLabel : public QLabel {
 	Q_OBJECT
@@ -66,6 +70,8 @@ public:
 		SM_Critical,
 		/*! Green circle with checkmark. */
 		SM_Success,
+		/*! Plain muted text without box and icon, for permanent descriptions (default). */
+		SM_Hint,
 		NUM_SM
 	};
 	Q_ENUM(Mode)
@@ -78,22 +84,10 @@ public:
 	*/
 	static void setDarkMode(bool dark);
 
-	/*! Controls global visibility of all SmartLabels.
-		When set to false, all SmartLabels collapse to zero size and skip painting.
-	*/
-	static void setSmartLabelsVisible(bool visible);
-	/*! Returns global visibility state. */
-	static bool smartLabelsVisible();
-
 	/*! Returns the current display mode. */
 	Mode mode() const { return m_mode; }
 	/*! Sets the display mode and re-applies styling. */
 	void setMode(Mode mode);
-
-	/*! Sets the displayed text. */
-	void setText(const QString & text);
-	/*! Clears the label text. */
-	void clear();
 
 	/*! Width-dependent height of the wrapped text plus icon and padding. */
 	bool hasHeightForWidth() const override { return true; }
@@ -102,28 +96,36 @@ public:
 	QSize minimumSizeHint() const override;
 	QSize sizeHint() const override;
 
+	/*! Width needed to show the text without wrapping, incl. icon and padding. For text with '\n'
+		this is the width of the widest line.
+	*/
+	int singleLineWidth() const;
+
 protected:
-	/*! Deferred initialization on first show. */
-	void showEvent(QShowEvent * event) override;
 	/*! Custom rendering: rounded background, SVG icon and wrapped text. */
 	void paintEvent(QPaintEvent * event) override;
 
 private:
-	/*! Returns true if the label should currently be hidden (collapsed) by the
-		global visibility flag. */
-	bool isCollapsed() const;
+	/*! Common initialization code of both constructors. */
+	void init();
+
+	/*! Returns text with '\n' converted to line separators, so that QTextLayout breaks the line there. */
+	static QString layoutText(const QString & text);
+
+	/*! Left/right padding, zero in Hint mode. */
+	int horizontalPadding() const;
+	/*! Top/bottom padding, zero in Hint mode. */
+	int verticalPadding() const;
+	/*! X position of the text area, i.e. left padding plus icon and gap (zero in Hint mode). */
+	int textLeft() const;
+	/*! Font used for layout and painting. */
+	QFont textFont() const;
 
 	/*! Computes the wrapped-text height for the given total widget width. */
 	int textHeightForWidth(int totalWidth) const;
 
-	/*! Stores the plain text used for layout and painting. */
-	QString						m_plainText;
-
-	/*! True once the widget has been shown and fully initialized. */
-	bool						m_initialized = false;
-
-	/*! Current display mode. */
-	Mode						m_mode = SM_Info;
+	/*! Current display mode, defaults to SM_Hint. */
+	Mode						m_mode = SM_Hint;
 
 };
 

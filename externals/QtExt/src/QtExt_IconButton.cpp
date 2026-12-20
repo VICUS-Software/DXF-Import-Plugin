@@ -41,7 +41,10 @@
 #include <QShortcut>
 #include <QKeySequence>
 
+
+
 namespace QtExt {
+
 
 IconButton::IconButton(QWidget * parent) :
 	QWidget(parent),
@@ -66,7 +69,6 @@ IconButton::IconButton(QWidget * parent) :
 IconButton::~IconButton(){
   //qDebug() << "IconButton::~IconButton";
 }
-
 
 void IconButton::setNormalIcons(const QPixmap & normalIcon,
 		const QPixmap & activeIcon,
@@ -151,11 +153,7 @@ void IconButton::paintEvent ( QPaintEvent * event ) {
 	}
 }
 
-#if  QT_VERSION >= QT_VERSION_CHECK(6,0,0)
-void IconButton::enterEvent( QEnterEvent * event ) {
-#else
-void IconButton::enterEvent ( QEvent * event ) {
-#endif
+void IconButton::enterEvent ( QEnterEvent * event ) {
 	Q_UNUSED(event)
 
 	m_insideWidget = true;
@@ -178,12 +176,7 @@ void IconButton::mousePressEvent ( QMouseEvent * event ) {
 
 void IconButton::mouseMoveEvent ( QMouseEvent * event ) {
 	// check if we are inside the widget or outside
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	const QPointF p = event->position();
-#else
-	const QPointF p = event->localPos();
-#endif
 	bool insideWidget = p.x() < width() &&  p.y() < height();
 	if (insideWidget != m_insideWidget) {
 		m_insideWidget = insideWidget;

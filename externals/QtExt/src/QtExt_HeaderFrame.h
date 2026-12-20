@@ -42,6 +42,7 @@
 
 #include "QtExt_Table.h"
 #include "QtExt_ReportFrameBase.h"
+
 #include "QtExt_global.h"
 
 namespace QtExt {
@@ -64,6 +65,21 @@ public:
 						const QString& registrationMessage,
 						const QPixmap& userLogo);
 
+	/*! Application name shown at the left of the header. */
+	const QString & applicationName() const { return m_appName; }
+
+	/*! Registration message shown next to the application name. */
+	const QString & registrationMessage() const { return m_registrationMessage; }
+
+	/*! Logo shown at the right edge of the header. */
+	const QPixmap & userLogo() const { return m_userLogo; }
+
+	/*! Height of the logo in the header in [mm]; the width follows from the aspect ratio.
+		The header row is sized to it, so this is also the height of the header strip.
+	*/
+	double logoHeight() const { return m_logoHeightMM; }
+	void setLogoHeight(double heightMM) { m_logoHeightMM = heightMM; }
+
 	/*! Updates the header text.
 		Header is renered as table.
 		\param paintDevice Paint device in order to calculate correct sizes.
@@ -75,11 +91,15 @@ public:
 	virtual void		print(QPainter * p, const QRectF & frame);
 
 private:
+	/*! Logo height converted into the device pixels the frames are laid out in. */
+	double				logoHeightPixels() const;
+
 	const int			m_logoMargin;			///< Margin beside user logo
 	Table				m_table;				///< Table for header text
 	QString				m_registrationMessage;	///< Message composed from registration.
 	QString				m_appName;				///< Application name to be displayed in header.
 	QPixmap				m_userLogo;				///< User logo to be displayed in header.
+	double				m_logoHeightMM = 4.2;	///< Height of the user logo in [mm].
 };
 
 } // namespace QtExt {

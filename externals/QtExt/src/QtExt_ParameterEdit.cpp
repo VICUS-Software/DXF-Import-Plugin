@@ -145,7 +145,9 @@ void ParameterEdit::setEnabled(bool enabled) {
 
 
 IBK::Parameter ParameterEdit::toParameter(const char * const parameterName) const {
-	Q_ASSERT(isValid());
+	// if input is invalid, return an empty/invalid parameter
+	if (!isValid())
+		return IBK::Parameter();
 	if (text().trimmed().isEmpty() && !placeholderText().isEmpty()) {
 		return IBK::Parameter();
 	}
@@ -193,7 +195,7 @@ void ParameterEdit::setBuddyUnitCombo(QComboBox * comboBox, const IBK::Unit & un
 
 
 void ParameterEdit::setUnit(const IBK::Unit & unit) {
-	const char * const FUNC_ID = "[ParameterEdit::setUnit]";
+	FUNCID(ParameterEdit::setUnit);
 	if (m_buddyUnitCombo == nullptr)
 		throw IBK::Exception("UnitCombo buddy not set.", FUNC_ID);
 

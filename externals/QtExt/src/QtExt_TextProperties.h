@@ -50,6 +50,12 @@ namespace QtExt {
 */
 class QtExt_EXPORT TextProperties {
 public:
+	/*! Defines how text height is measured. */
+	enum HeightMeasurementMode {
+		HMM_LineMetrics,		///< Uses first line metrics (legacy behavior).
+		HMM_BlockBoundingRect	///< Uses bounding rect of first text block.
+	};
+
 	/*! Collection of text size information.*/
 	struct TextSizes {
 		int height;		///< Text height
@@ -62,13 +68,21 @@ public:
 		\param fontPointSize Font size used for normal text.
 		\param textDocument Text document object used for render text (HTML).
 		\param paintDevice If paintDevice is not 0 the text document will be set to this paintDevice.
+		\param heightMeasurementMode Defines how text heights are measured.
 		The paint device for the text document must be set before call of this function.
 	*/
 	TextProperties(const QString& fontFamily, int fontPointSize,
-				   QTextDocument* textDocument, QPaintDevice* paintDevice = 0);
+				   QTextDocument* textDocument, QPaintDevice* paintDevice = 0,
+				   HeightMeasurementMode heightMeasurementMode = HMM_LineMetrics);
 
 	/*! Updates all internal variables acording to current state of text document.*/
 	void update(QTextDocument* textDocument, QPaintDevice* paintDevice = 0);
+
+	/*! Sets the height measurement mode used during update(). */
+	void setHeightMeasurementMode(HeightMeasurementMode mode) { m_heightMeasurementMode = mode; }
+
+	/*! Returns the height measurement mode used during update(). */
+	HeightMeasurementMode heightMeasurementMode() const { return m_heightMeasurementMode; }
 
 	/*! Returns the font used for HTML rendering.*/
 	const QFont&		normalFont() const { return m_normalFont; }
@@ -100,6 +114,7 @@ private:
 	TextSizes		m_textH3;			///< Sizes of H3 tagged text.
 	TextSizes		m_textH4;			///< Sizes of H4 tagged text.
 	TextSizes		m_textSmall;		///< Sizes of Small tagged text.
+	HeightMeasurementMode	m_heightMeasurementMode;	///< Text height measurement mode.
 };
 
 } // namespace QtExt {

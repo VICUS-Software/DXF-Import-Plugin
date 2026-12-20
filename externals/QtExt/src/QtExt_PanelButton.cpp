@@ -39,6 +39,7 @@
 #include <QApplication>
 
 #include "QtExt_Constants.h"
+#include "QtExt_Style.h"
 
 namespace QtExt {
 
@@ -59,7 +60,7 @@ PanelButton::PanelButton( QWidget * parent, Direction direction ):
 			iconBtn.addPixmap(QPixmap(QString::fromUtf8(":/gfx/panels/arrow_flat_bottom/06_arrows_flat_bottom_hover_checked_24x24.png")), QIcon::Active, QIcon::Off);
 			setIcon(iconBtn);
 			m_direction = PanelButton::DD_NORTH;
-			setMaximumHeight(PANEL_BUTTON_SIZE);
+			setMaximumHeight(Style::PANEL_BUTTON_SIZE);
 		} break;
 		case PanelButton::DD_SOUTH :
 			setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -69,7 +70,7 @@ PanelButton::PanelButton( QWidget * parent, Direction direction ):
 			iconBtn.addPixmap(QPixmap(QString::fromUtf8(":/gfx/panels/arrow_flat_top/06_arrows_flat_top_hover_checked_24x24.png")), QIcon::Active, QIcon::Off);
 			setIcon(iconBtn);
 			m_direction = PanelButton::DD_SOUTH;
-			setMaximumHeight(PANEL_BUTTON_SIZE);
+			setMaximumHeight(Style::PANEL_BUTTON_SIZE);
 			break;
 		case PanelButton::DD_EAST :
 			setSizePolicy( QSizePolicy::Fixed, QSizePolicy::Expanding );
@@ -79,7 +80,7 @@ PanelButton::PanelButton( QWidget * parent, Direction direction ):
 			iconBtn.addPixmap(QPixmap(QString::fromUtf8(":/gfx/panels/arrow_flat_left/06_arrows_flat_left_hover_checked_24x24.png")), QIcon::Active, QIcon::Off);
 			setIcon(iconBtn);
 			m_direction = PanelButton::DD_EAST;
-			setMaximumWidth(PANEL_BUTTON_SIZE);
+			setMaximumWidth(Style::PANEL_BUTTON_SIZE);
 			break;
 		case PanelButton::DD_WEST :
 			setSizePolicy( QSizePolicy::Fixed, QSizePolicy::Expanding );
@@ -89,7 +90,7 @@ PanelButton::PanelButton( QWidget * parent, Direction direction ):
 			iconBtn.addPixmap(QPixmap(QString::fromUtf8(":/gfx/panels/arrow_flat_right/06_arrows_flat_right_hover_checked_24x24.png")), QIcon::Active, QIcon::Off);
 			setIcon(iconBtn);
 			m_direction = PanelButton::DD_WEST;
-			setMaximumWidth(PANEL_BUTTON_SIZE);
+			setMaximumWidth(Style::PANEL_BUTTON_SIZE);
 			break;
 
 	}
@@ -102,8 +103,6 @@ PanelButton::PanelButton( QWidget * parent, Direction direction ):
 
 void PanelButton::retranslateUi() {
 
-#if QT_VERSION >= 0x050000
-// Qt5 code
 	switch(m_direction){
 		case PanelButton::DD_WEST:
 			setShortcut(QApplication::translate("PanelButton", "Alt+3", 0));
@@ -118,23 +117,6 @@ void PanelButton::retranslateUi() {
 			setShortcut(QApplication::translate("PanelButton", "Alt+1", 0));
 			break;
 	}
-#else
-// Qt4 code
-	switch(m_direction){
-		case PanelButton::DD_WEST:
-			setShortcut(QApplication::translate("PanelButton", "Alt+3", 0, QApplication::UnicodeUTF8));
-		break;
-		case PanelButton::DD_EAST:
-			setShortcut(QApplication::translate("PanelButton", "Alt+4", 0, QApplication::UnicodeUTF8));
-			break;
-		case PanelButton::DD_SOUTH:
-			setShortcut(QApplication::translate("PanelButton", "Alt+2", 0, QApplication::UnicodeUTF8));
-			break;
-		case PanelButton::DD_NORTH:
-			setShortcut(QApplication::translate("PanelButton", "Alt+1", 0, QApplication::UnicodeUTF8));
-			break;
-	}
-#endif
 
 
 }

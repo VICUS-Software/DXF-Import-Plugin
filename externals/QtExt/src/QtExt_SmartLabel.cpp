@@ -43,7 +43,6 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPixmap>
-#include <QShowEvent>
 #include <QSizePolicy>
 #include <QTextLayout>
 #include <QTextOption>
@@ -52,41 +51,48 @@
 namespace QtExt {
 
 // Layout constants (in device-independent pixels).
-static constexpr int PADDING		= 4;	// outer padding on all sides
-static constexpr int ICON_SIZE		= 16;	// icon edge length
-static constexpr int ICON_GAP		= 6;	// gap between icon and text
-static constexpr int CORNER_RADIUS	= 4;
+static constexpr int PADDING_H		= 8;	// left/right padding
+static constexpr int PADDING_V		= 6;	// top/bottom padding
+static constexpr int ICON_SIZE		= 14;	// icon edge length
+static constexpr int ICON_GAP		= 8;	// gap between icon and text
+static constexpr int CORNER_RADIUS	= 4;	// same as push buttons (PhantomStyle)
 
-/*! Per-mode text color, background color and SVG icon path. */
+
+/*! Per-mode icon, background and border color and SVG icon path. The text itself is drawn
+	in the palette's text color, except in Hint mode, which uses the icon color for the text. */
 struct ModeStyle {
-	const char	*m_textColor;
+	const char	*m_iconColor;
 	const char	*m_bgColor;
+	const char	*m_borderColor;
 	const char	*m_iconPath;
 };
 
 static const ModeStyle MODE_STYLES_LIGHT[SmartLabel::NUM_SM] = {
-	// SM_Info     - steel blue
-	{ "#5580a0",  "#e8eef4",  ":/gfx/smartlabel_info.svg" },
+	// SM_Info     - blue
+	{ "#1f6fb2",  "#e9f0f7",  "#bcd2e8",  ":/gfx/smartlabel_info.svg" },
 	// SM_Warning  - amber
-	{ "#c89620",  "#faf3e0",  ":/gfx/smartlabel_warning.svg" },
+	{ "#b07600",  "#f8f0dc",  "#e6cf98",  ":/gfx/smartlabel_warning.svg" },
 	// SM_Critical - red
-	{ "#c04040",  "#f8e8e8",  ":/gfx/smartlabel_critical.svg" },
+	{ "#c03a3a",  "#f8e7e6",  "#e4b6b4",  ":/gfx/smartlabel_critical.svg" },
 	// SM_Success  - green
-	{ "#2da060",  "#e4f5ec",  ":/gfx/smartlabel_success.svg" },
+	{ "#128a6a",  "#e3f2ec",  "#a9d9c8",  ":/gfx/smartlabel_success.svg" },
+	// SM_Hint     - muted text only, no box and icon
+	{ "#5f676c",  "#ffffff",  "#ffffff",  ":/gfx/smartlabel_info.svg" },
 };
 
 static const ModeStyle MODE_STYLES_DARK[SmartLabel::NUM_SM] = {
-	// SM_Info     - muted steel blue on dark blue-gray
-	{ "#8ab4cc",  "#2a3540",  ":/gfx/smartlabel_info.svg" },
-	// SM_Warning  - muted amber on dark brown
-	{ "#d4a84a",  "#3a3020",  ":/gfx/smartlabel_warning.svg" },
-	// SM_Critical - muted red on dark red
-	{ "#d07070",  "#3a2020",  ":/gfx/smartlabel_critical.svg" },
-	// SM_Success  - muted green on dark green
-	{ "#60c090",  "#203a28",  ":/gfx/smartlabel_success.svg" },
+	// SM_Info     - light blue on dark blue-gray
+	{ "#7fb2e0",  "#28343d",  "#3d5466",  ":/gfx/smartlabel_info.svg" },
+	// SM_Warning  - amber on dark brown
+	{ "#e0b13a",  "#363224",  "#5a4d28",  ":/gfx/smartlabel_warning.svg" },
+	// SM_Critical - light red on dark red
+	{ "#e5726b",  "#382a2b",  "#64403f",  ":/gfx/smartlabel_critical.svg" },
+	// SM_Success  - mint on dark green
+	{ "#5ad8a4",  "#243833",  "#35604f",  ":/gfx/smartlabel_success.svg" },
+	// SM_Hint     - muted text only, no box and icon
+	{ "#a4a6a8",  "#000000",  "#000000",  ":/gfx/smartlabel_info.svg" },
 };
 
-static bool s_smartLabelsVisible	= false;
 static bool s_darkMode				= false;
 
 static const ModeStyle & styleFor(SmartLabel::Mode mode) {
@@ -94,10 +100,9 @@ static const ModeStyle & styleFor(SmartLabel::Mode mode) {
 }
 
 
-/*! Renders an SVG icon to a pixmap at the requested device-pixel ratio.
-	In dark mode the SVG silhouette is re-tinted with the mode's text color so
-	icons stay legible against the dark background. The result is cached per
-	(mode, dark-flag, dpr) tuple. */
+/*! Renders an SVG icon to a pixmap at the requested device-pixel ratio, with the
+	silhouette re-tinted in the mode's icon color of the current scheme.
+	The result is cached per (mode, dark-flag, dpr) tuple. */
 static QPixmap iconPixmap(SmartLabel::Mode mode, qreal dpr) {
 	static QHash<quint64, QPixmap> cache;
 	const quint64 dprKey = static_cast<quint64>(qRound(dpr * 100.0));
@@ -117,11 +122,10 @@ static QPixmap iconPixmap(SmartLabel::Mode mode, qreal dpr) {
 		p.setRenderHint(QPainter::Antialiasing);
 		renderer.render(&p, QRectF(0, 0, img.width(), img.height()));
 	}
-	if (s_darkMode) {
-		// Re-tint the silhouette with the foreground color of the dark scheme.
+	{
 		QPainter p(&img);
 		p.setCompositionMode(QPainter::CompositionMode_SourceIn);
-		p.fillRect(img.rect(), QColor(ms.m_textColor));
+		p.fillRect(img.rect(), QColor(ms.m_iconColor));
 	}
 	QPixmap pm = QPixmap::fromImage(img);
 	pm.setDevicePixelRatio(dpr);
@@ -133,46 +137,14 @@ static QPixmap iconPixmap(SmartLabel::Mode mode, qreal dpr) {
 SmartLabel::SmartLabel(QWidget * parent) :
 	QLabel(parent)
 {
-	setTextFormat(Qt::PlainText);
-	setMargin(0);
-	setWordWrap(false);				// we do our own wrapping
-	setAttribute(Qt::WA_TranslucentBackground, false);
-	QSizePolicy sp(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	sp.setHeightForWidth(true);
-	setSizePolicy(sp);
+	init();
 }
 
 
 SmartLabel::SmartLabel(const QString & text, QWidget * parent) :
-	QLabel(parent),
-	m_plainText(text)
+	QLabel(text, parent)
 {
-	setTextFormat(Qt::PlainText);
-	setMargin(0);
-	setWordWrap(false);
-	setAttribute(Qt::WA_TranslucentBackground, false);
-	QSizePolicy sp(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	sp.setHeightForWidth(true);
-	setSizePolicy(sp);
-	QLabel::setText(text);			// keep base in sync for a11y
-}
-
-
-void SmartLabel::setText(const QString & text) {
-	if (m_plainText == text)
-		return;
-	m_plainText = text;
-	QLabel::setText(text);			// keep base in sync for a11y / tooltip
-	updateGeometry();
-	update();
-}
-
-
-void SmartLabel::clear() {
-	m_plainText.clear();
-	QLabel::clear();
-	updateGeometry();
-	update();
+	init();
 }
 
 
@@ -180,17 +152,8 @@ void SmartLabel::setMode(Mode mode) {
 	if (m_mode == mode)
 		return;
 	m_mode = mode;
+	updateGeometry();
 	update();
-}
-
-
-void SmartLabel::setSmartLabelsVisible(bool visible) {
-	s_smartLabelsVisible = visible;
-}
-
-
-bool SmartLabel::smartLabelsVisible() {
-	return s_smartLabelsVisible;
 }
 
 
@@ -200,53 +163,46 @@ void SmartLabel::setDarkMode(bool dark) {
 
 
 int SmartLabel::heightForWidth(int w) const {
-	if (isCollapsed() || m_plainText.isEmpty())
+	if (text().isEmpty())
 		return 0;
 	const int textH = textHeightForWidth(w);
-	const int contentH = std::max(textH, ICON_SIZE);
-	return contentH + 2 * PADDING;
+	const int contentH = m_mode == SM_Hint ? textH : std::max(textH, ICON_SIZE);
+	return contentH + 2 * verticalPadding();
 }
 
 
 QSize SmartLabel::minimumSizeHint() const {
-	if (isCollapsed())
-		return QSize(0, 0);
 	// Minimum width: padding + icon + gap + ~10 chars of text.
-	const int textMin = QFontMetrics(font()).averageCharWidth() * 10;
-	const int w = 2 * PADDING + ICON_SIZE + ICON_GAP + textMin;
+	const QFontMetrics fm(textFont());
+	const int textMin = fm.averageCharWidth() * 10;
+	const int w = textLeft() + horizontalPadding() + textMin;
 	// Minimum height: one line; layout uses heightForWidth() for the actual height.
-	const int h = 2 * PADDING + ICON_SIZE;
+	const int h = 2 * verticalPadding() + (m_mode == SM_Hint ? fm.height() : std::max(fm.height(), ICON_SIZE));
 	return QSize(w, h);
 }
 
 
 QSize SmartLabel::sizeHint() const {
-	if (isCollapsed())
-		return QSize(0, 0);
 	// Preferred width: wide enough that typical info text wraps to 1-2 lines.
-	const int textPref = QFontMetrics(font()).averageCharWidth() * 40;
-	const int w = 2 * PADDING + ICON_SIZE + ICON_GAP + textPref;
+	const int textPref = QFontMetrics(textFont()).averageCharWidth() * 40;
+	const int w = textLeft() + horizontalPadding() + textPref;
 	return QSize(w, heightForWidth(w));
 }
 
 
-void SmartLabel::showEvent(QShowEvent * event) {
-	if (!m_initialized) {
-		m_initialized = true;
-		// Pick up any text that was set via the .ui file before show.
-		if (m_plainText.isEmpty() && !QLabel::text().isEmpty())
-			m_plainText = QLabel::text();
-	}
-	if (isCollapsed())
-		setMaximumHeight(0);
-	else
-		setMaximumHeight(QWIDGETSIZE_MAX);
-	QLabel::showEvent(event);
+int SmartLabel::singleLineWidth() const {
+	// widest line - '\n' starts a new one
+	const QFontMetricsF metrics(textFont());
+	qreal widest = 0;
+	for (const QString & line : text().split(QLatin1Char('\n')))
+		widest = std::max(widest, metrics.horizontalAdvance(line));
+	const int textW = static_cast<int>(std::ceil(widest));
+	return textLeft() + horizontalPadding() + textW + 1;	// +1: avoid wrap from rounding
 }
 
 
 void SmartLabel::paintEvent(QPaintEvent * /*event*/) {
-	if (isCollapsed() || m_plainText.isEmpty())
+	if (text().isEmpty())
 		return;
 
 	const ModeStyle & ms = styleFor(m_mode);
@@ -254,23 +210,31 @@ void SmartLabel::paintEvent(QPaintEvent * /*event*/) {
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setRenderHint(QPainter::TextAntialiasing);
 
-	// Background.
-	p.setPen(Qt::NoPen);
-	p.setBrush(QColor(ms.m_bgColor));
-	p.drawRoundedRect(rect(), CORNER_RADIUS, CORNER_RADIUS);
+	// In a box higher than its content (e.g. as high as the buttons beside it) the content is centered vertically.
+	int top = verticalPadding();
+	if (m_mode != SM_Hint)
+		top += std::max(0, (height() - heightForWidth(width())) / 2);
 
-	// Icon (top-aligned with first text line).
-	const QPixmap pm = iconPixmap(m_mode, devicePixelRatioF());
-	const QRect iconRect(PADDING, PADDING, ICON_SIZE, ICON_SIZE);
-	p.drawPixmap(iconRect, pm);
+	if (m_mode != SM_Hint) {
+		// Background with a thin border in the mode's tint.
+		p.setPen(QPen(QColor(ms.m_borderColor), 1.0));
+		p.setBrush(QColor(ms.m_bgColor));
+		p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), CORNER_RADIUS, CORNER_RADIUS);
+
+		// Icon (centered on the first text line).
+		const QPixmap pm = iconPixmap(m_mode, devicePixelRatioF());
+		const int lineH = QFontMetrics(textFont()).height();
+		const QRect iconRect(PADDING_H, top + (lineH - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE);
+		p.drawPixmap(iconRect, pm);
+	}
 
 	// Text area to the right of the icon.
-	const int textX = PADDING + ICON_SIZE + ICON_GAP;
-	const int textWidth = std::max(0, width() - textX - PADDING);
+	const int textX = textLeft();
+	const int textWidth = std::max(0, width() - textX - horizontalPadding());
 	if (textWidth <= 0)
 		return;
 
-	QTextLayout layout(m_plainText, font());
+	QTextLayout layout(layoutText(text()), textFont());
 	QTextOption opt;
 	opt.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
 	opt.setAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -283,27 +247,68 @@ void SmartLabel::paintEvent(QPaintEvent * /*event*/) {
 		if (!line.isValid())
 			break;
 		line.setLineWidth(textWidth);
-		line.setPosition(QPointF(textX, PADDING + y));
+		line.setPosition(QPointF(textX, top + y));
 		y += line.height();
 	}
 	layout.endLayout();
 
-	p.setPen(QColor(ms.m_textColor));
+	if (m_mode == SM_Hint)
+		p.setPen(QColor(ms.m_iconColor));
+	else
+		p.setPen(palette().color(QPalette::WindowText));
 	layout.draw(&p, QPointF(0, 0));
 }
 
 
-bool SmartLabel::isCollapsed() const {
-	return !s_smartLabelsVisible && m_mode == SM_Info;
+void SmartLabel::init() {
+	setTextFormat(Qt::PlainText);
+	setMargin(0);
+	setWordWrap(false);				// we do our own wrapping
+	setAttribute(Qt::WA_TranslucentBackground, false);
+	QSizePolicy sp(QSizePolicy::Preferred, QSizePolicy::Preferred);
+	sp.setHeightForWidth(true);
+	setSizePolicy(sp);
+}
+
+
+QString SmartLabel::layoutText(const QString & text) {
+	// QTextLayout only breaks at QChar::LineSeparator, not at '\n'
+	QString res = text;
+	res.replace(QLatin1Char('\n'), QChar(QChar::LineSeparator));
+	return res;
+}
+
+
+int SmartLabel::horizontalPadding() const {
+	return m_mode == SM_Hint ? 0 : PADDING_H;
+}
+
+
+int SmartLabel::verticalPadding() const {
+	return m_mode == SM_Hint ? 0 : PADDING_V;
+}
+
+
+int SmartLabel::textLeft() const {
+	return m_mode == SM_Hint ? 0 : PADDING_H + ICON_SIZE + ICON_GAP;
+}
+
+
+QFont SmartLabel::textFont() const {
+	QFont f = font();
+	// hints are drawn in italics
+	if (m_mode == SM_Hint)
+		f.setItalic(true);
+	return f;
 }
 
 
 int SmartLabel::textHeightForWidth(int totalWidth) const {
-	const int textWidth = totalWidth - 2 * PADDING - ICON_SIZE - ICON_GAP;
-	if (textWidth <= 0 || m_plainText.isEmpty())
+	const int textWidth = totalWidth - textLeft() - horizontalPadding();
+	if (textWidth <= 0 || text().isEmpty())
 		return 0;
 
-	QTextLayout layout(m_plainText, font());
+	QTextLayout layout(layoutText(text()), textFont());
 	QTextOption opt;
 	opt.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
 	opt.setAlignment(Qt::AlignLeft | Qt::AlignTop);

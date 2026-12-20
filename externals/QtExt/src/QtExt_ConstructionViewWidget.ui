@@ -105,6 +105,17 @@
     <string>Move selected layer to right</string>
    </property>
   </action>
+  <action name="actionlayerColor">
+   <property name="text">
+    <string>layerColor</string>
+   </property>
+   <property name="toolTip">
+    <string>Changes the color of the selected layer</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::TextHeuristicRole</enum>
+   </property>
+  </action>
  </widget>
  <customwidgets>
   <customwidget>

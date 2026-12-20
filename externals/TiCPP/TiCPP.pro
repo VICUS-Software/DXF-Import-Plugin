@@ -27,6 +27,7 @@ SOURCES += \
 	src/tinyxml.cpp \
 	src/tinyxmlerror.cpp \
 	src/tinyxmlparser.cpp
+
 HEADERS += \
 	src/ticppIBKconfig.h \
 	src/tinystr.h \

@@ -42,8 +42,13 @@
 
 namespace QtExt {
 
-/*! \brief Derivation of QStacked widget with changed sizing behaviour.
-	Ther base class creates its size from the biggest internal widget. This class uses only the currently visible widget for size.
+/*! \brief Derivation of QStackedWidget with changed sizing behaviour.
+	The base class creates its size from the biggest internal widget. This class uses only the currently visible widget
+	for size: the height is always the size hint of the current page (for pages with word-wrapped content the height
+	for the current width).
+
+	The vertical size policy is Fixed by default, because QStackedLayout reports itself as expanding regardless of the
+	pages, so that a widget with a growing policy would be stretched. Set another policy if the pages shall grow.
 */
 class QtExt_EXPORT StackedWidgetResizable : public QStackedWidget
 {
@@ -57,11 +62,18 @@ public:
 	*/
 	void addWidget(QWidget* pWidget);
 
-	/*! Returns sizeHint of current widget.*/
+	/*! Returns sizeHint of current widget, the height for the current width if the page has a height for width.*/
 	QSize sizeHint() const override;
 
 	/*! Returns minimumSizeHint of current widget.*/
 	QSize minimumSizeHint() const override;
+
+	/*! Returns false, so a parent layout does not ask the pages for a height depending on width. */
+	bool hasHeightForWidth() const override;
+
+protected:
+	/*! A new width changes the height of pages with word-wrapped content, the size hint is updated. */
+	void resizeEvent(QResizeEvent * event) override;
 
 private slots:
 	/*! Connected with currentChanged signal in order to set size policy of current widget to preferred.

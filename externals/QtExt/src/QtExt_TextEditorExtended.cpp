@@ -74,11 +74,7 @@ int TextEditorExtended::lineNumberAreaWidth() {
 		++digits;
 	}
 
-#if QT_VERSION < 0x050B00
-	int space = 3 + fontMetrics().width(QLatin1Char('9')) * digits;
-#else // QT_VERSION < 0x051100
 	int space = 3 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits;
-#endif
 	return space;
 }
 
@@ -187,7 +183,7 @@ void TextEditorExtended::highlightCurrentLine() {
 	if (!isReadOnly()) {
 		QTextEdit::ExtraSelection selection;
 
-        QColor lineColor = QColor(m_highlightColor).lighter(160);
+		QColor lineColor = QColor(m_highlightColor).lighter(160);
 
 		selection.format.setBackground(lineColor);
 		selection.format.setProperty(QTextFormat::FullWidthSelection, true);
@@ -248,12 +244,14 @@ void TextEditorExtended::updateHeightWidth() {
 }
 
 QColor TextEditorExtended::highlightColor() const {
-    return m_highlightColor;
+	return m_highlightColor;
 }
 
-void TextEditorExtended::setHighlightColor(const QColor &newHighlightColor) {
-    m_highlightColor = newHighlightColor;
+
+void TextEditorExtended::setHighlightColor(const QColor & newHighlightColor) {
+	m_highlightColor = newHighlightColor;
 }
+
 
 LineNumberAereaWidget::LineNumberAereaWidget(TextEditorExtended *editor) :
 	QWidget(editor),

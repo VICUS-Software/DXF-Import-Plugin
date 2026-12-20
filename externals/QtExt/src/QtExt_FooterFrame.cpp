@@ -35,12 +35,15 @@
 
 #include "QtExt_FooterFrame.h"
 
+#include <QLocale>
 #include <QPainter>
+#include <QPen>
 #include <QResource>
 
 #include "QtExt_PainterSaver.h"
 
 #include "QtExt_Report.h"
+#include "QtExt_ReportStyle.h"
 #include "QtExt_ReportSettingsBase.h"
 
 namespace QtExt {
@@ -58,6 +61,14 @@ void FooterFrame::setFooterData(const QString & projectID)
 	m_projectID = projectID;
 }
 
+QString FooterFrame::currentDateText() {
+	QString dateFormat = QLocale().dateFormat(QLocale::ShortFormat);
+	if (!dateFormat.contains("yyyy"))
+		dateFormat.replace("yy", "yyyy");
+	return QLocale().toString(QDate::currentDate(), dateFormat);
+}
+
+
 void FooterFrame::update(QPaintDevice* paintDevice, double width) {
 
 	// Footerframe holds a table with 3 columns:
@@ -74,10 +85,8 @@ void FooterFrame::update(QPaintDevice* paintDevice, double width) {
 	m_footerTable.setSpacing(0);
 	m_footerTable.setBackgroundColor(Qt::white,true);
 
-	// show date
-	QString dateString = QString("<small>%1</small>").arg(QLocale().toString(QDate::currentDate(), QLocale::ShortFormat));
 	// bottom left holds date string
-	m_footerTable.setCellText(0,0,dateString);
+	m_footerTable.setCellText(0,0,QString("<small>%1</small>").arg(currentDateText()));
 	m_footerTable.cell(0,0).setAlignment(Qt::AlignLeft);
 
 	// print project ID in center
@@ -87,9 +96,10 @@ void FooterFrame::update(QPaintDevice* paintDevice, double width) {
 	// page count on right, but only set during drawing because only then the page count is known
 
 	// draw line at top of table
-	m_footerTable.cell(0,0).setBorderWidth(QtExt::TableCell::TopBorder, m_report->reportSettings()->m_innerTableFrameWidth);
-	m_footerTable.cell(1,0).setBorderWidth(QtExt::TableCell::TopBorder, m_report->reportSettings()->m_innerTableFrameWidth);
-	m_footerTable.cell(2,0).setBorderWidth(QtExt::TableCell::TopBorder, m_report->reportSettings()->m_innerTableFrameWidth);
+	// same band as under the header, see HeaderFrame::update()
+	m_footerTable.cell(0,0).setBorderWidth(QtExt::TableCell::TopBorder, ReportStyle::HEADER_FOOTER_RULE_WIDTH);
+	m_footerTable.cell(1,0).setBorderWidth(QtExt::TableCell::TopBorder, ReportStyle::HEADER_FOOTER_RULE_WIDTH);
+	m_footerTable.cell(2,0).setBorderWidth(QtExt::TableCell::TopBorder, ReportStyle::HEADER_FOOTER_RULE_WIDTH);
 	m_footerTable.cell(0,0).setTopMargin( 1 ); // 1 mm space between text and top line
 	m_footerTable.cell(1,0).setTopMargin( 1 ); // 1 mm space between text and top line
 	m_footerTable.cell(2,0).setTopMargin( 1 ); // 1 mm space between text and top line
@@ -135,7 +145,7 @@ void FooterFrame::print(QPainter * p, const QRectF & frame) {
 
 	// now draw page number if enabled
 	if ( m_report->m_showPageNumbers ) {
-		QString pageNumText = tr("<small>Page %1 of %2</small>").arg(m_page).arg(m_report->m_pageCount);
+		QString pageNumText = pageNumberFormat().arg(m_page).arg(m_report->m_pageCount);
 		m_footerTable.setCellText(2,0,pageNumText, Qt::AlignRight);
 	}
 
@@ -143,9 +153,13 @@ void FooterFrame::print(QPainter * p, const QRectF & frame) {
 	// move frame for table one line down
 	double lineHeight = m_report->m_textProperties.normal().height;
 	tableFrame.adjust(0,lineHeight,0,lineHeight);
+	// the rule above the footer carries the colour of the report, like the one under the header
+	p->save();
+	QPen pen = p->pen();
+	pen.setColor(ReportStyle::palette().m_accent);
+	p->setPen(pen);
 	m_footerTable.drawTable(p, tableFrame.topLeft());
-
+	p->restore();
 }
 
 } // namespace QtExt {
-

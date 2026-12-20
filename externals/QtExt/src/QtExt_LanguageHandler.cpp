@@ -43,6 +43,7 @@
 #include <QDir>
 
 #include <IBK_messages.h>
+#include <IBK_Exception.h>
 #include <IBK_FormatString.h>
 
 #include "QtExt_Directories.h"
@@ -85,7 +86,7 @@ void LanguageHandler::setup(const QString & organization, const QString & progra
 
 
 QString LanguageHandler::langId() {
-	const char * const FUNC_ID = "[LanguageHandler::langId]";
+	FUNCID(LanguageHandler::langId);
 
 	QSettings config(m_organization, m_program);
 	QString langid = config.value("LangID", QString() ).toString();
@@ -114,7 +115,7 @@ void LanguageHandler::setLangId(QString id) {
 
 
 void LanguageHandler::installTranslator(QString langId) {
-	const char * const FUNC_ID = "[LanguageHandler::installTranslator]";
+	FUNCID(LanguageHandler::installTranslator);
 
 	// get rid of old translators
 	if (applicationTranslator != NULL) {

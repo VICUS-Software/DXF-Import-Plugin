@@ -65,10 +65,14 @@ namespace QtExt {
 		/*! Set pen for hatching lines.*/
 		void setHatchPen(const QPen& pen);
 
+		/*! Set rotated flag. When true, insulation hatch keeps vertical arcs even when w > h. */
+		void setRotated(bool rotated);
+
 	private:
 		HatchingType	m_hatchingType;	///< Type of hatching.
 		qreal			m_distance;		///< Distance between lines in pixel.
 		QPen			m_hatchPen;		///< Pen for drawing hatch lines.
+		bool			m_rotated = false;	///< If true, insulation hatch uses vertical orientation regardless of aspect ratio.
 
 	};
 

@@ -80,6 +80,8 @@ ConstructionView::ConstructionView(QWidget *parent) :
 	setOptimizationFlags(QGraphicsView::DontSavePainterState
 						 | QGraphicsView::DontAdjustForAntialiasing);
 	setAlignment(Qt::AlignLeft | Qt::AlignBottom);
+
+
 }
 
 ConstructionView::~ConstructionView() {
@@ -91,7 +93,7 @@ void ConstructionView::setData(QPaintDevice* paintDevice, const QVector<Construc
 	setScene(nullptr);
 	delete m_diagramScene;
 	m_horizontal = horizontal;
-	if (m_horizontal)
+	if(m_horizontal)
 		m_diagramScene = new ConstructionGraphicsSceneHorizontal(true, this);
 	else
 		m_diagramScene = new ConstructionGraphicsSceneVertical(true, this);
@@ -143,6 +145,7 @@ void ConstructionView::updateView() {
 	int w = width();
 	int h = height();
 	QRect frame(m_margins, m_margins, w - m_margins * 2, h - m_margins * 2);
+	m_diagramScene->m_verticalBoundaryLabels = m_verticalBoundaryLabels;
 	m_diagramScene->setup(frame, m_device, m_resolution, m_inputData, m_leftTopSideLabel, m_rightBottomSideLabel, m_visibleItems);
 	show();
 //	m_diagramScene->update();
@@ -158,8 +161,18 @@ void ConstructionView::setBackground(const QColor& bkgColor) {
 void ConstructionView::markLayer(int layerIndex) {
 	if(m_diagramScene == nullptr)
 		return;
-
 	m_diagramScene->markLayer(layerIndex);
+}
+
+void ConstructionView::changeLayerColor(int layerIndex, const QColor &color) {
+	if(m_diagramScene == nullptr)
+		return;
+
+	if(layerIndex < 0 || layerIndex >= m_inputData.size())
+		return;
+
+	m_inputData[layerIndex].m_color = color;
+	updateView();
 }
 
 void ConstructionView::clear() {
@@ -181,7 +194,8 @@ void ConstructionView::resizeEvent( QResizeEvent * event) {
 		if(m_diagramScene == nullptr)
 			return;
 
-		m_diagramScene->setup(frame, m_device, m_resolution, m_inputData, m_leftTopSideLabel, m_rightBottomSideLabel, m_visibleItems);
+		m_diagramScene->m_verticalBoundaryLabels = m_verticalBoundaryLabels;
+	m_diagramScene->setup(frame, m_device, m_resolution, m_inputData, m_leftTopSideLabel, m_rightBottomSideLabel, m_visibleItems);
 		emit resized(frame);
 	}
 }
@@ -274,20 +288,28 @@ void ConstructionView::createSvg(QIODevice * outputDevice) {
 
 void ConstructionView::mousePressEvent(QMouseEvent *event) {
 	if(event->button() == Qt::LeftButton) {
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-	const QPointF p = event->position();
-#else
-	const QPointF p = event->localPos();
-#endif
-		QGraphicsItem* item = itemAt(p.toPoint());
-		QGraphicsRectItem* rectItem = dynamic_cast<QGraphicsRectItem*>(item);
+		// Find a selectable rect item at the click position
+		// (text labels are on top and not children of rects, so check all items at this point)
+		QGraphicsRectItem* rectItem = nullptr;
+		QList<QGraphicsItem*> allItems = items(event->position().toPoint());
+		for (QGraphicsItem * gi : allItems) {
+			QGraphicsRectItem* r = dynamic_cast<QGraphicsRectItem*>(gi);
+			if (r != nullptr && (r->flags() & QGraphicsItem::ItemIsSelectable)) {
+				rectItem = r;
+				break;
+			}
+		}
 		if(rectItem != nullptr) {
 			bool selected = rectItem->isSelected();
 			if(!selected) {
+				// Block scene signals to prevent re-entrant updates during deselect+select
+				m_diagramScene->blockSignals(true);
 				deselectItems();
 				rectItem->setZValue(1);
 				rectItem->setSelected(true);
+				m_diagramScene->blockSignals(false);
+				// Manually trigger selection update
+				sceneSelectionChanged();
 			}
 		}
 	}
@@ -297,20 +319,27 @@ void ConstructionView::mousePressEvent(QMouseEvent *event) {
 }
 
 void ConstructionView::mouseDoubleClickEvent(QMouseEvent *event) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-	const QPointF p = event->position();
-#else
-	const QPointF p = event->localPos();
-#endif
-
-	QGraphicsItem* item = itemAt(p.toPoint());
-	QGraphicsRectItem* rectItem = dynamic_cast<QGraphicsRectItem*>(item);
+	// Find a selectable rect item at the click position
+	QGraphicsRectItem* rectItem = nullptr;
+	QList<QGraphicsItem*> allItems = items(event->position().toPoint());
+	for (QGraphicsItem * gi : allItems) {
+		QGraphicsRectItem* r = dynamic_cast<QGraphicsRectItem*>(gi);
+		if (r != nullptr && (r->flags() & QGraphicsItem::ItemIsSelectable)) {
+			rectItem = r;
+			break;
+		}
+	}
 	if(rectItem != nullptr) {
 		bool selected = rectItem->isSelected();
 		if(!selected) {
+			// Block scene signals to prevent re-entrant updates during deselect+select
+			m_diagramScene->blockSignals(true);
 			deselectItems();
 			rectItem->setZValue(1);
 			rectItem->setSelected(true);
+			m_diagramScene->blockSignals(false);
+			// Manually trigger selection update
+			sceneSelectionChanged();
 		}
 		emit layerDoubleClicked(m_selectedLayer);
 	}
@@ -334,22 +363,29 @@ void ConstructionView::deselectItems() {
 }
 
 void ConstructionView::selectLayer(int index) {
-	deselectItems();
 	if(m_diagramScene == nullptr)
 		return;
+
+	// Block scene signals to prevent re-entrant updates during deselect+select
+	m_diagramScene->blockSignals(true);
+	deselectItems();
 
 	QList<QGraphicsItem *> items = m_diagramScene->items();
 	for(int i=0; i<items.size(); ++i) {
 		QGraphicsItem * item = items[i];
-		if(item->type() == QGraphicsRectItem::Type) {
+		if (item->type() == QGraphicsRectItem::Type
+				&& item->flags() & QGraphicsItem::ItemIsSelectable) {
 			int rectIndex = item->data(0).toInt();
-			if(index == rectIndex) {
+			if (index == rectIndex) {
 				item->setZValue(1);
 				item->setSelected(true);
-				return;
+				break;
 			}
 		}
 	}
+
+	m_diagramScene->blockSignals(false);
+	sceneSelectionChanged();
 }
 
 void ConstructionView::sceneSelectionChanged() {

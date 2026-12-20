@@ -217,6 +217,14 @@ void TiXmlParsingData::Stamp( const char* now, TiXmlEncoding encoding )
 		// Treat p as unsigned, so we have a happy compiler.
 		const unsigned char* pU = (const unsigned char*)p;
 
+		// fast path for printable ASCII characters (same as the default case below for all encodings)
+		if ( *pU >= 0x20 && *pU < 0x80 )
+		{
+			++p;
+			++col;
+			continue;
+		}
+
 		// Code contributed by Fletcher Dunn: (modified by lee)
 		switch (*pU) {
 			case 0:

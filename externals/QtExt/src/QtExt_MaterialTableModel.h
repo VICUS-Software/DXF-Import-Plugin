@@ -44,8 +44,9 @@
 #include <memory>
 
 #include "QtExt_MaterialBase.h"
-#include "QtExt_global.h"
 
+
+#include "QtExt_global.h"
 
 namespace QtExt {
 

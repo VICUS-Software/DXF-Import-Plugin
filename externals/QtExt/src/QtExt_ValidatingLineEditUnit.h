@@ -7,6 +7,7 @@
 #include <IBK_Parameter.h>
 
 #include "QtExt_ValidatingInputBase.h"
+
 #include "QtExt_global.h"
 
 class QLineEdit;

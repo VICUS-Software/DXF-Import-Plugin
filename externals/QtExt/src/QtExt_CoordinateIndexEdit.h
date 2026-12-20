@@ -40,6 +40,7 @@
 #include <QVector>
 
 #include "QtExt_ValidatingInputBase.h"
+
 #include "QtExt_global.h"
 
 namespace QtExt {

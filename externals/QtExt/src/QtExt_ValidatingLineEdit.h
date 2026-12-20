@@ -41,6 +41,8 @@
 #include <QLineEdit>
 #include <QString>
 #include <QLocale>
+#include <QPointer>
+#include <QTimer>
 
 #include "QtExt_ValidatingInputBase.h"
 
@@ -90,6 +92,8 @@ class QtExt_EXPORT ValidatingLineEdit : public QLineEdit, public ValidatingInput
 public:
 	/*! Default c'tor. */
 	explicit ValidatingLineEdit(QWidget * parent = 0);
+	/*! Removes the error message popup, which belongs to the top-level window. */
+	~ValidatingLineEdit() override;
 
 	/*! Returns true if the input is a valid number and the number matches the validation rule.*/
 	bool isValid() const;
@@ -116,6 +120,11 @@ public:
 		\param readOnly Read-only state of widget.
 	*/
 	void setReadOnly(bool readOnly);
+
+	/*! Marks the line edit as an important result, e.g. a U-value: highlighted background and text color
+		(Style::HighlightedEditFieldBackground/Text) and bold font. Only shown while the line edit is read-only.
+	*/
+	void setHighlighted(bool highlighted);
 
 	/*! Configure the line edit to only accept integers (if argument is true).
 		The test of integer is done prior to checking ranges or calling the validator.
@@ -155,6 +164,12 @@ public:
 	*/
 	void setFromParameterOrDefault(const IBK::Parameter & p, const IBK::Parameter & defaultPara);
 
+	/*! Enables or disables emission of delayed update signals for user edits. */
+	void setDelayedUpdateEnabled(bool enabled);
+
+	/*! Sets the delay in milliseconds used for delayed update signals. */
+	void setDelayedUpdateInterval(int ms);
+
 	/*! Sets a double value as text for the edit field using the current format or formatter.
 		\param value Value to be set.
 		\sa setFormat(), setFormatter(), FormatterBase
@@ -182,12 +197,17 @@ public:
 
 protected:
 
-	/*! Overloaded to react on enabled change events. */
-	virtual void changeEvent(QEvent *event) override;
+	/*! Re-evaluates the input on enabled changes. The error message below an invalid input is shown while the
+		field has the focus or the mouse is over it, it follows focus, mouse, visibility and size changes.
+	*/
+	bool event(QEvent *event) override;
 
 signals:
 	/*! Emits the result of the editing, but only if a result was entered correctly. */
 	void editingFinishedSuccessfully();
+
+	/*! Emits after a short idle period for user edits, but only when the current input is valid. */
+	void delayedEditingFinishedSuccessfully();
 
 private slots:
 	/*! Evaluates input and colors line edit accordingly. */
@@ -196,9 +216,34 @@ private slots:
 	/*! Evaluates input and colors line edit accordingly. */
 	void onTextChanged ( const QString & text );
 
+	/*! Starts or restarts delayed update handling for user edits. */
+	void onTextEdited(const QString & text);
+
+	/*! Emits the delayed update signal when the current input is valid. */
+	void onDelayedUpdateTimeout();
+
 private:
-	/*! Guard flag that prevents emitting editingFinishedSuccessfully multiple times */
-	bool m_editingFinishedEmitted = false;
+	/*! Timer used for delayed update handling. */
+	QTimer							*m_delayedUpdateTimer;
+	/*! If true, delayed update handling is active. */
+	bool							m_delayedUpdateEnabled;
+	/*! Delay in milliseconds used for delayed update handling. */
+	int								m_delayedUpdateInterval;
+	/*! Guard flag that prevents emitting editingFinishedSuccessfully multiple times. */
+	bool							m_editingFinishedEmitted = false;
+	/*! See setHighlighted(). */
+	bool							m_highlighted = false;
+	/*! True while the bold font of the highlight is applied. */
+	bool							m_highlightFontApplied = false;
+
+	/*! Shows or hides the error message below the field, see updateErrorPopup(). */
+	void updateErrorPopup();
+	/*! Why the current input is invalid: no number, or the valid range (empty for a custom validator). */
+	QString errorReason() const;
+	/*! Error message of the current invalid input, empty if the input is valid. */
+	QString							m_errorText;
+	/*! Error message popup below the field, a child of the top-level window (created on demand). */
+	QPointer<QWidget>				m_errorPopup;
 };
 
 } // namespace QtExt

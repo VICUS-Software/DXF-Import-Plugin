@@ -81,26 +81,33 @@ QColor contrastColor(const QColor& background, const QColor& origin) {
 void ConstructionGraphicsSceneBase::InternalPens::setPens(const QColor& backGround) {
 
 	// boundary layers
-	m_layerBoundPen.setWidthF(std::max(p->m_res * 0.6, 2.0));
+	m_layerBoundPen.setWidthF(std::max(p->m_resolution * 0.6, 2.0));
 	m_layerBoundPen.setColor(p->m_onScreen ? QtExt::contrastColor(backGround, Qt::darkGray) : QtExt::contrastColor(backGround, Qt::black));
 	m_layerBoundPen.setCapStyle(Qt::FlatCap);
 
 
 	// dimension lines
-	m_dimlinePen.setWidthF(std::max(p->m_res * 0.2, 1.0));
+	m_dimlinePen.setWidthF(std::max(p->m_resolution * 0.1, 1.0));
 	m_dimlinePen.setColor(p->m_onScreen ? QtExt::contrastColor(backGround, Qt::gray) : QtExt::contrastColor(backGround, Qt::black));
 
-	m_hatchingPen.setWidthF(std::max(p->m_res * 0.1, 1.0));
-	m_hatchingPen.setColor(p->m_onScreen ? QtExt::contrastColor(backGround, Qt::white) : QtExt::contrastColor(backGround, Qt::black));
+	m_hatchingPen.setWidthF(std::max(p->m_resolution * 0.1, 1.0));
+	m_hatchingPen.setColor(p->m_onScreen ? QtExt::contrastColor(backGround, Qt::white) : Qt::darkGray);
 
 	// vertical border
-	m_vborderPen.setWidth(p->m_onScreen ? 2 : 0.8 * p->m_res);
+	m_vborderPen.setWidthF(p->m_onScreen ? 2 : 0.3 * p->m_resolution);
 	m_vborderPen.setColor(QtExt::contrastColor(backGround, Qt::black));
 
 	// horizontal border
-	m_hborderPen.setWidthF(p->m_onScreen ? 1 : 0.2 * p->m_res);
+	m_hborderPen.setWidthF(p->m_onScreen ? 1 : 0.2 * p->m_resolution);
 	m_hborderPen.setColor(QtExt::contrastColor(backGround, Qt::darkGray));
 	m_hborderPen.setStyle(Qt::DashLine);
+
+	// on a dark screen background soft greys instead of pure white
+	if (p->m_onScreen && backGround.lightnessF() < 0.5) {
+		m_dimlinePen.setColor(QColor(0x9AA1A8));
+		m_vborderPen.setColor(QColor(0xB4BAC0));
+		m_hborderPen.setColor(QColor(0x7D858C));
+	}
 }
 
 
@@ -122,12 +129,12 @@ void ConstructionGraphicsSceneBase::InternalStringItems::setStrings(const QColor
 
 ConstructionGraphicsSceneBase::ConstructionGraphicsSceneBase(bool onScreen, QPaintDevice *device, QObject* parent) :
 	QGraphicsScene(parent),
-	m_airLayer(0),
-	m_constructionSize(0),
+	m_airLayerThicknessPixel(0),
+	m_constructionSizeMeter(0),
 	m_textHeight10(15),
 	m_textWidthT10(10),
 	m_onScreen(onScreen),
-	m_res(1.0),
+	m_resolution(1.0),
 	m_device(device),
 	m_backgroundColor(Qt::white),
 	m_internalPens(new InternalPens(this)),
@@ -217,10 +224,21 @@ double ConstructionGraphicsSceneBase::convertUnit(double val) const {
 QtExt::GraphicsRectItemWithHatch* ConstructionGraphicsSceneBase::addHatchedRect ( qreal x, qreal y, qreal w, qreal h, QtExt::HatchingType hatchType, int hatchDistance,
 											const QPen & hatchPen, const QPen & pen, const QBrush & brush ) {
 
+	// rotate hatch pattern when rectangle is wider than tall
+	if (w > h) {
+		switch (hatchType) {
+			case QtExt::HT_LinesHorizontal:		hatchType = QtExt::HT_LinesVertical; break;
+			case QtExt::HT_LinesVertical:		hatchType = QtExt::HT_LinesHorizontal; break;
+			default: break;
+		}
+	}
+
 	QtExt::GraphicsRectItemWithHatch* hatchedRect =
 				new QtExt::GraphicsRectItemWithHatch(hatchType, hatchDistance);
 
 	hatchedRect->setRect(x, y, w, h);
+	if (w > h && hatchType == QtExt::HT_InsulationHatch)
+		hatchedRect->setRotated(true);
 	if(brush != QBrush()) {
 		hatchedRect->setBrush(brush);
 	}
@@ -260,7 +278,9 @@ void ConstructionGraphicsSceneBase::setup(QRect frame, QPaintDevice *device, dou
 
 	Q_ASSERT(device);
 	m_device = device;
-	m_res = res;
+	m_resolution = res;
+	m_distanceLineLabel = static_cast<int>(std::max(0.8 * m_resolution, 3.0));
+
 	// If no change no calculations needed
 	bool noCalculationNeeded = frame == m_frame;
 	noCalculationNeeded = noCalculationNeeded && layers == m_inputData;
@@ -278,10 +298,13 @@ void ConstructionGraphicsSceneBase::setup(QRect frame, QPaintDevice *device, dou
 	if (m_onScreen) {
 		m_tickFont = m_fontScreen;
 		m_axisTitleFont = m_axisTitleFontScreen;
+		m_dimensionFont = m_fontScreen;
+		m_dimensionFont.setPointSize(m_fontScreen.pointSize() + 2);
 	}
 	else {
 		m_tickFont = m_fontPrinter;
 		m_axisTitleFont = m_axisTitleFontPrinter;
+		m_dimensionFont = m_fontPrinter;
 	}
 
 	{
@@ -301,14 +324,14 @@ void ConstructionGraphicsSceneBase::setup(QRect frame, QPaintDevice *device, dou
 
 	// check if we have valid construction data for drawing the construction sketch
 	bool valid = true;
-	m_constructionSize = 0;
+	m_constructionSizeMeter = 0;
 	for (int i=0; i<m_inputData.size(); ++i) {
 		double w = m_inputData[i].m_width;
 		if (w <= 0) {
 			valid = false;
 			break;
 		}
-		m_constructionSize += w;
+		m_constructionSizeMeter += w;
 	}
 	if (m_inputData.empty() || !valid)
 		return; // nothing to draw

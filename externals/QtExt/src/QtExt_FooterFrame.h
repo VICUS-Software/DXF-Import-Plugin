@@ -42,6 +42,7 @@
 #include "QtExt_Table.h"
 #include "QtExt_TextFrame.h"
 #include "QtExt_ReportFrameBase.h"
+
 #include "QtExt_global.h"
 
 namespace QtExt {
@@ -80,6 +81,21 @@ public:
 		Texts are expected to be plain text, however, additional html tags are simply forwarded.
 	*/
 	void setFooterData(const QString& projectID);
+
+	/*! Project identification shown in the middle of the footer. */
+	const QString & projectID() const { return m_projectID; }
+
+	/*! Today's date the way the footer prints it.
+		The locale's short format abbreviates the year to two digits. On a report that is handed on and
+		filed the year has to be unambiguous, so it is widened to four.
+	*/
+	static QString currentDateText();
+
+	/*! Page number text with %1 the page and %2 the page count, still unsubstituted.
+		An exporter that has page fields of its own puts them in place of the two, which is why the
+		text is not composed here - and why it is the same translated string the printed footer uses.
+	*/
+	static QString pageNumberFormat() { return tr("<small>Page %1 of %2</small>"); }
 
 private:
 	int					m_page;					///< Current page.

@@ -35,23 +35,27 @@
 
 #include "QtExt_ReportFrameItemImage.h"
 
+#include <QBuffer>
 #include <QPixmap>
 #include <QPainter>
 
 namespace QtExt {
 
-ReportFrameItemImage::ReportFrameItemImage(const QPixmap* pixmap, QPaintDevice* paintDevice, double width, double spaceAfter, double spaceBefore, bool canPageBreakAfter) :
+ReportFrameItemImage::ReportFrameItemImage(const QPixmap* pixmap, QPaintDevice* paintDevice, double width, double spaceAfter, double spaceBefore, bool canPageBreakAfter, double maxHeight) :
 	ReportFrameItemBase(paintDevice, width, spaceAfter, spaceBefore, canPageBreakAfter),
-	m_image(pixmap)
+	m_image(pixmap),
+	m_maxHeight(maxHeight)
 {
 }
 
 void ReportFrameItemImage::setCurrentRect() {
 	QPixmap pixmap = m_image->scaledToWidth(m_width);
 
-	// Height should not be bigger then width of image
-	if (pixmap.height() > m_width)
-		pixmap = m_image->scaledToHeight(m_width);
+	// Height should not be bigger then width of image, unless the caller named a limit of its own - a figure
+	// that fills a page is taller than wide.
+	double heightLimit = (m_maxHeight > 0) ? m_maxHeight : m_width;
+	if (pixmap.height() > heightLimit)
+		pixmap = m_image->scaledToHeight(heightLimit);
 
 	m_currentRect = pixmap.rect();
 }
@@ -59,6 +63,20 @@ void ReportFrameItemImage::setCurrentRect() {
 void ReportFrameItemImage::drawItem(QPainter* painter, QPointF& pos) {
 	QRect painterRect(pos.x(), pos.y(), m_currentRect.width(), m_currentRect.height());
 	painter->drawPixmap(painterRect, *m_image);
+}
+
+void ReportFrameItemImage::appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const {
+	SemanticBlock block;
+	block.m_type = SemanticBlockType::Figure;
+	block.m_subType = QStringLiteral("ReportFrameItemImage");
+	// The pixmap is passed on unscaled: setCurrentRect() shrinks it to the page, and an export that is not
+	// printed on that page has no reason to inherit the limit.
+	if(m_image != nullptr && !m_image->isNull()) {
+		QBuffer buffer(&block.m_imagePng);
+		if(buffer.open(QIODevice::WriteOnly))
+			m_image->save(&buffer, "PNG");
+	}
+	blocks.push_back(block);
 }
 
 } // namespace QtExt

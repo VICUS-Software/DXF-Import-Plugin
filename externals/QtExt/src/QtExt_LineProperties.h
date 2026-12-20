@@ -36,6 +36,7 @@
 #ifndef QtExt_LinePropertiesH
 #define QtExt_LinePropertiesH
 
+#include <QColor>
 #include <QLineF>
 
 namespace QtExt {
@@ -45,11 +46,13 @@ namespace QtExt {
 		/*! Default constructor.*/
 		LineProperties(QLineF line = QLineF()) :
 			m_line(line),
-			m_width(1.0)
+			m_width(1.0),
+			m_color()
 		{}
 
 		QLineF	m_line;		///< Line itself
 		qreal	m_width;	///< Line width
+		QColor	m_color;	///< Line colour, invalid for the pen colour of the painter
 	};
 
 } // namespace QtExt

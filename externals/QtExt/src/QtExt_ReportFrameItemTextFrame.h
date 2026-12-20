@@ -36,15 +36,24 @@
 #ifndef QtExt_ReportFrameItemTextFrameH
 #define QtExt_ReportFrameItemTextFrameH
 
+#include "QtExt_global.h"
 #include "QtExt_ReportFrameItemBase.h"
 #include "QtExt_TextFrame.h"
-#include "QtExt_global.h"
 
 namespace QtExt {
 
+/*! Report frame item rendering a TextFrame. */
 class QtExt_EXPORT ReportFrameItemTextFrame : public QtExt::ReportFrameItemBase
 {
 public:
+	/*! Constructor.
+		\param textFrame Text frame instance rendered by this item.
+		\param paintDevice Paint device used for geometry calculations.
+		\param width Available item width.
+		\param spaceAfter Space inserted after the item.
+		\param spaceBefore Space inserted before the item.
+		\param canPageBreakAfter If true a page break may follow this item.
+	*/
 	ReportFrameItemTextFrame(TextFrame* textFrame, QPaintDevice* paintDevice, double width, double spaceAfter = 0, double spaceBefore = 0, bool canPageBreakAfter = false);
 
 	/*! Create a surrounding rect based on the current settings and the given paintDevice and width.
@@ -55,8 +64,11 @@ public:
 	/*! Draw the item with the given painter at the given position and set the position for the next item.*/
 	virtual void drawItem(QPainter* painter, QPointF& pos) override;
 
+	/*! Append semantic text payload for export.*/
+	virtual void appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const override;
+
 private:
-	TextFrame* m_textFrame;
+	TextFrame*			m_textFrame;			///< Text frame instance rendered by this item.
 };
 
 } // namespace QtExt

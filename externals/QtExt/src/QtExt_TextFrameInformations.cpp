@@ -35,6 +35,8 @@
 
 #include <memory>
 #include <algorithm>
+#include <cmath>
+#include <map>
 
 #include <QTextDocument>
 #include <QTextLayout>
@@ -85,15 +87,7 @@ void TextFrameInformations::Swap(TextFrameInformations& src) {
 // return current total text size
 // text and width must be set before
 QSizeF totalTextSize(QTextDocument* textDocument) {
-	QTextBlock block = textDocument->begin();
-	QRectF totalBoundingRect;
-	while(block.isValid()) {
-		// create rectangle that can contain rectangles of all blocks
-		QRectF rect = textDocument->documentLayout()->blockBoundingRect(block);
-		totalBoundingRect = totalBoundingRect.united(rect);
-		block = block.next();
-	}
-	return totalBoundingRect.size();
+	return textDocument->documentLayout()->documentSize();
 }
 
 // check if document line count equals internal block line count
@@ -133,7 +127,7 @@ void TextFrameInformations::set(QTextDocument* textDocument, const QString& text
 
 	// start with infinite width
 	m_textDocument->setTextWidth(-1);
-	qreal iwidth = m_textDocument->idealWidth();		// forces creating of layout and text lines
+	m_textDocument->idealWidth();		// forces creating of layout and text lines
 	QSizeF textSize = totalTextSize(m_textDocument);
 	int linecount = m_textDocument->lineCount();
 	m_infoVect.emplace_back(TextFrameInfo(linecount, textSize.height(), textSize.width(), 1e10));
@@ -141,30 +135,83 @@ void TextFrameInformations::set(QTextDocument* textDocument, const QString& text
 	if(!adaptive)
 		return;
 
-	// now look for other widths
-	qreal currentHeight = textSize.height();
-	int i = textSize.width();
-	while( i>10) {
-		m_textDocument->setTextWidth(i - 1);
-		qreal lastiwidth = iwidth;
-		iwidth = m_textDocument->idealWidth();		// forces creating of layout and text lines
-		textSize = totalTextSize(m_textDocument);
-		if(currentHeight < textSize.height()) {
-			++linecount;
-			m_infoVect.emplace_back(TextFrameInfo(linecount, textSize.height(), textSize.width(), m_infoVect.back().m_minWidth - 1));
-			currentHeight = textSize.height();
-			if(linecount > 5)
-				break;
+	const int kMinSearchWidth = 10;
+
+	struct Measurement {
+		int		m_lineCount;
+		QSizeF	m_size;
+	};
+
+	std::map<int, Measurement> measurements;
+	auto measure = [this, &measurements](int width) -> const Measurement& {
+		Q_ASSERT(width >= 0);
+		auto it = measurements.find(width);
+		if(it != measurements.end())
+			return it->second;
+
+		m_textDocument->setTextWidth(width);
+		m_textDocument->idealWidth(); // force layout update
+		Measurement info;
+		info.m_lineCount = m_textDocument->lineCount();
+		info.m_size = totalTextSize(m_textDocument);
+		return measurements.emplace(width, info).first->second;
+	};
+
+	int currentLineCount = linecount;
+	int currentWidth = std::max(static_cast<int>(std::ceil(std::max<qreal>(textSize.width(), 0))), kMinSearchWidth + 1);
+	while(currentWidth > kMinSearchWidth) {
+		int noIncreaseWidth = currentWidth - 1;
+		if(noIncreaseWidth < kMinSearchWidth)
+			break;
+
+		int firstIncreaseWidth = -1;
+		if(measure(noIncreaseWidth).m_lineCount > currentLineCount) {
+			firstIncreaseWidth = noIncreaseWidth;
 		}
 		else {
-			m_infoVect.back().m_minWidth = textSize.width();
+			int step = std::max(1, m_pixelStep);
+			while(noIncreaseWidth > kMinSearchWidth) {
+				const int candidate = std::max(kMinSearchWidth, noIncreaseWidth - step);
+				if(candidate == noIncreaseWidth)
+					break;
+
+				if(measure(candidate).m_lineCount > currentLineCount) {
+					firstIncreaseWidth = candidate;
+					break;
+				}
+
+				noIncreaseWidth = candidate;
+				step *= 2;
+			}
 		}
-		if(iwidth < lastiwidth) {
-			i = iwidth;
+
+		if(firstIncreaseWidth < 0) {
+			m_infoVect.back().m_minWidth = std::min(m_infoVect.back().m_minWidth, static_cast<qreal>(kMinSearchWidth));
+			break;
 		}
-		else {
-			i -= m_pixelStep;
+
+		// Find the widest width that already needs more lines than currentLineCount.
+		int low = firstIncreaseWidth;
+		int high = noIncreaseWidth;
+		while(low < high) {
+			const int mid = low + (high - low + 1) / 2;
+			if(measure(mid).m_lineCount > currentLineCount)
+				low = mid;
+			else
+				high = mid - 1;
 		}
+		const int transitionWidth = low;
+
+		const Measurement & transitionInfo = measure(transitionWidth);
+		const qreal previousMinWidth = std::min(m_infoVect.back().m_minWidth, static_cast<qreal>(transitionWidth + 1));
+		m_infoVect.back().m_minWidth = previousMinWidth;
+		m_infoVect.emplace_back(TextFrameInfo(transitionInfo.m_lineCount,
+											  transitionInfo.m_size.height(),
+											  std::min(transitionInfo.m_size.width(), static_cast<qreal>(transitionWidth)),
+											  previousMinWidth));
+
+		currentLineCount = transitionInfo.m_lineCount;
+		currentWidth = transitionWidth;
 	}
 }
 
@@ -176,6 +223,25 @@ void TextFrameInformations::setInternal(bool adaptive) {
 TextFrameInformations::TextFrameInfo TextFrameInformations::sizeForMaximumWidth(qreal maxWidth, bool adaptive) {
 	if( m_text.isEmpty())
 		return TextFrameInformations::TextFrameInfo::nonValid(0);
+
+	if(adaptive) {
+		if(m_textDocument == nullptr)
+			return TextFrameInformations::TextFrameInfo::nonValid(0);
+
+		m_textDocument->setHtml(m_text);
+		m_textDocument->setDocumentMargin(0);
+
+		if(maxWidth < 0)
+			m_textDocument->setTextWidth(-1);
+		else
+			m_textDocument->setTextWidth(maxWidth);
+		m_textDocument->idealWidth();
+
+		const QSizeF textSize = totalTextSize(m_textDocument);
+		const int linecount = m_textDocument->lineCount();
+		const qreal measuredMaxWidth = maxWidth < 0 ? textSize.width() : std::min(textSize.width(), maxWidth);
+		return TextFrameInformations::TextFrameInfo(linecount, textSize.height(), measuredMaxWidth, 0);
+	}
 
 	// create internal vector if not already done
 	// first only for maximum width

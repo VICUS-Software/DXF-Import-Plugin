@@ -35,11 +35,15 @@
 
 #include "QtExt_StackedWidgetResizable.h"
 
+#include <QResizeEvent>
+
 namespace QtExt {
 
 StackedWidgetResizable::StackedWidgetResizable(QWidget* parent) :
 	QStackedWidget(parent)
 {
+	// height always from the current page, see class documentation
+	setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	connect(this, SIGNAL(currentChanged(int)), this, SLOT(onCurrentChanged(int)));
 }
 
@@ -51,17 +55,44 @@ void StackedWidgetResizable::addWidget(QWidget* pWidget) {
 void StackedWidgetResizable::onCurrentChanged(int index) {
 	QWidget* pWidget = widget(index);
 	Q_ASSERT(pWidget != nullptr);
-	pWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-	pWidget->adjustSize();
-	adjustSize();
+	updateGeometry();
+
+	if (parentWidget() != nullptr)
+		parentWidget()->updateGeometry();
 }
 
 QSize StackedWidgetResizable::sizeHint() const {
-	return currentWidget()->sizeHint();
+	const QWidget * current = currentWidget();
+	if (current == nullptr)
+		return QStackedWidget::sizeHint();
+
+	QSize hint = current->sizeHint();
+	// word-wrapped content: the height needed at the current width
+	const int w = contentsRect().width();
+	if (current->hasHeightForWidth() && w > 0)
+		hint.setHeight(current->heightForWidth(w));
+	return hint;
 }
 
 QSize StackedWidgetResizable::minimumSizeHint() const {
-	return currentWidget()->minimumSizeHint();
+	const QWidget * current = currentWidget();
+	if (current == nullptr)
+		return QStackedWidget::minimumSizeHint();
+
+	return current->minimumSizeHint();
 }
+
+bool StackedWidgetResizable::hasHeightForWidth() const {
+	return false;
+}
+
+
+void StackedWidgetResizable::resizeEvent(QResizeEvent * event) {
+	QStackedWidget::resizeEvent(event);
+	const QWidget * current = currentWidget();
+	if (event->size().width() != event->oldSize().width() && current != nullptr && current->hasHeightForWidth())
+		updateGeometry();
+}
+
 
 } // end namespace

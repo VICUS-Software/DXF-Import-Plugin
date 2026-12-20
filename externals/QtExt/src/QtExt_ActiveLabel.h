@@ -43,7 +43,9 @@
 
 class QString;
 
+
 namespace QtExt {
+
 
 /*! The active label is just a label that has a hover event implemented which switches
 	the label's palette from normal color to hover color.
@@ -73,11 +75,7 @@ signals:
 	void clicked(bool);
 
 protected:
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
 	virtual void enterEvent (QEnterEvent * event ) override;
-#else
-	virtual void enterEvent (QEvent * event ) override;
-#endif
 	virtual void leaveEvent ( QEvent * event ) override;
 	virtual void mousePressEvent ( QMouseEvent * event ) override;
 

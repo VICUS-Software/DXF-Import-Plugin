@@ -35,13 +35,9 @@ void ClickableLabel::mousePressEvent(QMouseEvent * event) {
 }
 
 
-#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
 void ClickableLabel::enterEvent(QEnterEvent * ev) {
-#else
-void ClickableLabel::enterEvent(QEvent * ev) {
-#endif
 	QLabel::enterEvent(ev);
-	if (!m_active) {
+	if (!m_active && m_hoverBold) {
 		QFont fnt = font();
 		fnt.setBold(true);
 		setFont(fnt);

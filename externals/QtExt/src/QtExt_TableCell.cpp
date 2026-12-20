@@ -51,7 +51,8 @@ TableCell::TableCell(qreal width) :
 		m_backgroundColor(Qt::transparent),
 		m_merged(false),
 		m_verticalOffset(0.0),
-		m_verticalText(false)
+		m_verticalText(false),
+		m_borderColor()
 {
 }
 
@@ -73,7 +74,8 @@ TableCell::TableCell(const TableCell& src)  :
 	m_merged(src.m_merged),
 	m_verticalOffset(src.m_verticalOffset),
 	m_textInfos(src.m_textInfos),
-	m_verticalText(src.m_verticalText)
+	m_verticalText(src.m_verticalText),
+	m_borderColor(src.m_borderColor)
 {
 }
 
@@ -101,6 +103,11 @@ void TableCell::Swap(TableCell& src) {
 	std::swap(m_verticalOffset, src.m_verticalOffset);
 	std::swap(m_textInfos, src.m_textInfos);
 	std::swap(m_verticalText, src.m_verticalText);
+	std::swap(m_borderColor, src.m_borderColor);
+}
+
+void TableCell::setBorderColor(const QColor & color) {
+	m_borderColor = color;
 }
 
 void TableCell::setBorderWidth(TableCell::CellBorder border, qreal width) {

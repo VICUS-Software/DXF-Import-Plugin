@@ -40,7 +40,7 @@
 
 namespace QtExt {
 
-/*! Formating flags for text.*/
+/*! Formatting flags for text. */
 enum FormatTags {
 	FT_Normal,		///< Normal text.
 	FT_Header1,		///< Header first category.
@@ -50,10 +50,23 @@ enum FormatTags {
 	FT_Small		///< Small text.
 };
 
+/*! Formats a caption string according to the given text format.
+	\param text Source text.
+	\param tag Formatting tag to apply.
+	\return Formatted HTML caption string.
+*/
 QString htmlCaptionFormat(const QString& text, FormatTags tag);
 
+/*! Returns the next smaller formatting tag.
+	\param org Original formatting tag.
+	\return Next smaller formatting tag.
+*/
 FormatTags smallerFormatTag(FormatTags org);
 
+/*! Returns the next bigger formatting tag.
+	\param org Original formatting tag.
+	\return Next bigger formatting tag.
+*/
 FormatTags biggerFormatTag(FormatTags org);
 
 } // namespace QtExt

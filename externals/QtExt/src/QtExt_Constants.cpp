@@ -35,15 +35,8 @@
 
 #include "QtExt_Constants.h"
 
-namespace QtExt{
+namespace QtExt {
 
-unsigned int PANEL_BUTTON_SIZE = 14;
-unsigned int SOUTH_PANEL_HEIGHT = 50;
-unsigned int EAST_PANEL_WIDTH = 350;
-unsigned int WEST_PANEL_WIDTH = 400;
-
-/*! The font size for the tables. */
-unsigned int TABLE_VIEW_FONT_SIZE = 8;
 
 QColor WINDOW_COLOR_DARKGRAY = QColor(73,73,73,255);
 QColor WINDOW_COLOR_GRAY = QColor(57,57,57,255);

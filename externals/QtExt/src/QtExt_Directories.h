@@ -102,9 +102,6 @@ public:
 
 	/*! Local file path to update-installer (without filename). */
 	static QString updateFilePath();
-
-	/*! Qt4 function for removing directory structures recursively, in Qt5 use QDir::removeRecursively(). */
-	static bool removeDirRecursively(const QString & directory);
 };
 
 }

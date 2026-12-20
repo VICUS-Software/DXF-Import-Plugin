@@ -43,13 +43,15 @@
 
 namespace QtExt {
 
+/*! A combo box showing entries from resource file ':/text/countries.txt'. */
 class QtExt_EXPORT ComboBoxCountries : public QComboBox {
 	Q_OBJECT
 public:
 	explicit ComboBoxCountries(QWidget *parent = 0);
 
+	/*! Returns full name of country. */
 	QString countryName() const;
-
+	/*! Returns country/language code. */
 	QString countryShort() const;
 
 	void setCountry(const QString& country, bool fullName = true);

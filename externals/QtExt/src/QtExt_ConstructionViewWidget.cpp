@@ -37,6 +37,7 @@
 #include "ui_QtExt_ConstructionViewWidget.h"
 
 #include <QDebug>
+#include <QIcon>
 #include <QScreen>
 #include <QApplication>
 
@@ -65,13 +66,13 @@ ConstructionViewWidget::~ConstructionViewWidget() {
 void ConstructionViewWidget::setData(const QVector<ConstructionLayer>& layers, bool fixed,
 									 QString	leftSideLabel,
 									 QString	rightSideLabel,
-                                     int visibleItems, bool horizontal)
+									 int visibleItems, bool horizontal)
 {
 	m_fixed = fixed;
 	enableToolBar(false);
 	ui->graphicsView->m_leftTopSideLabel = leftSideLabel;
 	ui->graphicsView->m_rightBottomSideLabel = rightSideLabel;
-    ui->graphicsView->setData(this, layers, 1.0, visibleItems, horizontal);
+	ui->graphicsView->setData(this, layers, 1.0, visibleItems, horizontal);
 }
 
 
@@ -81,6 +82,10 @@ void ConstructionViewWidget::updateView() {
 
 void ConstructionViewWidget::setToolbarVisible(bool visible) {
 	m_toolBar->setVisible(visible);
+}
+
+void ConstructionViewWidget::setVerticalBoundaryLabels(bool vertical) {
+	ui->graphicsView->m_verticalBoundaryLabels = vertical;  // forwarded to scene in setData()/resizeEvent()
 }
 
 void ConstructionViewWidget::setBackground(const QColor& bkgColor) {
@@ -105,6 +110,15 @@ void ConstructionViewWidget::setupUI() {
 //	ui->verticalLayout->removeWidget(ui->widgetToolBar);
 	ui->verticalLayout->insertWidget(0, m_toolBar);
 
+	// icons from the application's icon theme, the built-in pixmaps as fallback
+	auto themeIcon = [](QAction * a, const char * name) { a->setIcon(QIcon::fromTheme(name, a->icon())); };
+	themeIcon(ui->actionAssign_material, "construction_assign_material");
+	themeIcon(ui->actionInsert_layer_left, "construction_insert_layer_left");
+	themeIcon(ui->actionInsert_layer_right, "construction_insert_layer_right");
+	themeIcon(ui->actionMove_layer_left, "construction_move_layer_left");
+	themeIcon(ui->actionMove_layer_right, "construction_move_layer_right");
+	themeIcon(ui->actionRemove_layer, "construction_remove_layer");
+
 	m_toolBar->addAction(ui->actionAssign_material);
 	m_toolBar->addAction(ui->actionInsert_layer_left);
 	m_toolBar->addAction(ui->actionInsert_layer_right);
@@ -112,12 +126,7 @@ void ConstructionViewWidget::setupUI() {
 	m_toolBar->addAction(ui->actionMove_layer_right);
 	m_toolBar->addAction(ui->actionRemove_layer);
 
-#if QT_VERSION >= 0x050a00
 	QScreen* screen = QApplication::screenAt(QPoint(0,0));
-#else
-	QList<QScreen *> screens = QApplication::screens();
-	QScreen* screen = screens.empty() ? nullptr : screens.front();
-#endif
 	Q_ASSERT(screen != nullptr);
 	qreal dpi = screen->logicalDotsPerInch();
 	if (dpi <= 100) {

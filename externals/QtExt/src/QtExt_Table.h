@@ -43,16 +43,61 @@
 #include <QLineF>
 #include <QFont>
 
+#include "QtExt_global.h"
 #include "QtExt_TableCell.h"
 #include "QtExt_CellSizeFormater.h"
 #include "QtExt_MergedCells.h"
 #include "QtExt_LineProperties.h"
-#include "QtExt_global.h"
 
 class QPainter;
 class QTextDocument;
+class QJsonObject;
+class QByteArray;
 
 namespace QtExt {
+
+struct QtExt_EXPORT TableExportCell {
+	QString			m_text;				///< Cell text (plain or HTML).
+	Qt::Alignment	m_alignment = Qt::AlignLeft;
+	QColor			m_backgroundColor = Qt::transparent;
+	bool			m_verticalText = false;
+	qreal			m_leftMargin = 0;
+	qreal			m_rightMargin = 0;
+	qreal			m_topMargin = 0;
+	qreal			m_bottomMargin = 0;
+	qreal			m_verticalOffset = 0;
+	qreal			m_leftBorderWidth = 0;
+	qreal			m_rightBorderWidth = 0;
+	qreal			m_topBorderWidth = 0;
+	qreal			m_bottomBorderWidth = 0;
+	bool			m_covered = false;	///< True if cell is covered by a merged origin cell.
+	bool			m_isMergeOrigin = false;
+	unsigned int	m_rowSpan = 1;
+	unsigned int	m_colSpan = 1;
+};
+
+struct QtExt_EXPORT TableExportSizeFormat {
+	qreal							m_size = 0;
+	qreal							m_fixedSize = 0;
+	CellSizeFormater::FormatType	m_format = CellSizeFormater::TableWidth;
+};
+
+struct QtExt_EXPORT TableExportModel {
+	unsigned int							m_rows = 0;
+	unsigned int							m_cols = 0;
+	unsigned int							m_headerRows = 0;
+	QSize									m_size;
+	qreal									m_spacing = 0;
+	qreal									m_margin = 0;
+	qreal									m_outerFrameWidth = 0;
+	qreal									m_innerFrameWidth = 0;
+	QColor									m_background = Qt::transparent;
+	QFont									m_defaultFont;
+	QString									m_defaultStyleSheet;
+	std::vector<TableExportSizeFormat>		m_columnFormats;
+	std::vector<TableExportSizeFormat>		m_rowFormats;
+	std::vector<std::vector<TableExportCell>>	m_cells;	///< row-major [row][col]
+};
 
 class QtExt_EXPORT TablePrepare {
 public:
@@ -346,6 +391,46 @@ public:
 	/*! Return if the adaptive mode is switched on.*/
 	bool adaptive() const { return m_adaptive; }
 
+	/*! Returns merge information for a given cell.
+		\param col Cell column.
+		\param row Cell row.
+		\param rowSpan Number of rows covered by the merge (always >= 1).
+		\param colSpan Number of columns covered by the merge (always >= 1).
+		\param covered True if this cell is covered by another origin cell.
+		\param isMergeOrigin True if this cell is the top-left origin of a merged area.
+		\return False if row/col are out of range.
+	*/
+	bool cellSpan(unsigned int col, unsigned int row, unsigned int & rowSpan, unsigned int & colSpan,
+				  bool & covered, bool & isMergeOrigin) const;
+
+	/*! Exports table content in semantic form for non-visual writers (e.g. AsciiDoc).
+		The resulting model is row-major and contains per-cell merge metadata.
+	*/
+	TableExportModel exportModel() const;
+
+	/*! Restores table content from an exported model.
+		\return False if model dimensions are inconsistent.
+	*/
+	bool setFromExportModel(const TableExportModel& model);
+
+	/*! Converts an export model to JSON for persistence. */
+	static QJsonObject exportModelToJson(const TableExportModel& model);
+
+	/*! Restores an export model from JSON.
+		\return False if required fields are missing or inconsistent.
+	*/
+	static bool exportModelFromJson(const QJsonObject& json, TableExportModel& model);
+
+	/*! Converts an export model to a JSON byte array.
+		\param compact If true, writes compact JSON. Otherwise indented JSON.
+	*/
+	static QByteArray exportModelToJsonBytes(const TableExportModel& model, bool compact = false);
+
+	/*! Restores an export model from a JSON byte array.
+		\return False if parsing fails or required fields are missing.
+	*/
+	static bool exportModelFromJsonBytes(const QByteArray& data, TableExportModel& model);
+
 	/*! Draw a frame around the given cell area with given width.*/
 	static void frameRect(Table& table, int cLeft, int cright, int rTop, int rBottom, int lineWidth);
 
@@ -353,6 +438,16 @@ signals:
 	void changed();
 
 private:
+
+	/*! Returns true and warns when (col,row) is outside the table, see the implementation.
+		\param function Name of the calling function, used in the warning only.
+	*/
+	bool warnIfOutOfRange(unsigned int col, unsigned int row, const char * function) const;
+
+	/*! Handed out by cell() for an index the table does not have; never drawn.
+		mutable, because the const overload of cell() must return a reference as well.
+	*/
+	mutable TableCell						m_outOfRangeCell{0.0};	///< Fallback cell, see cell().
 
 	QTextDocument*							m_textDocument;			///< Internal document for formating text.
 	bool									m_textDocumentOwner;	///< True if the class instance is owner of the text document.

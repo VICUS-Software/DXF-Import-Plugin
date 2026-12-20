@@ -39,9 +39,7 @@
 #include <QStyleOptionButton>
 #include <QColorDialog>
 
-#if QT_VERSION >= 0x050000
 #include <qdrawutil.h>
-#endif
 
 namespace QtExt {
 
@@ -78,43 +76,31 @@ void ColorButton::setDontUseNativeDialog(bool dontUseNativeDialog) {
 }
 
 
-void ColorButton::paintEvent( QPaintEvent* e) {
-	// draw default button
-	QPushButton::paintEvent(e);
-
-	// now draw the color
+void ColorButton::paintEvent( QPaintEvent* ) {
 	QPainter painter(this);
-	QStyle *style = QWidget::style();
-	Q_ASSERT(style != nullptr);
-	QStyleOptionButton opt;
-	opt.initFrom(this);
-	opt.state |= isDown() ? QStyle::State_Sunken : QStyle::State_Raised;
-	opt.features = QStyleOptionButton::None;
-	if (isDefault())
-		opt.features |= QStyleOptionButton::DefaultButton;
-	opt.text.clear();
-	opt.icon = QIcon();
+	painter.setRenderHint(QPainter::Antialiasing, true);
 
-
-	QRect labelRect = style->subElementRect( QStyle::SE_PushButtonContents, &opt, this );
-	int shift = style->pixelMetric( QStyle::PM_ButtonMargin, &opt, this ) / 2;
-	labelRect.adjust(shift, shift, -shift, -shift);
-	int x, y, w, h;
-	labelRect.getRect(&x, &y, &w, &h);
-
-	if (isChecked() || isDown()) {
-		x += style->pixelMetric( QStyle::PM_ButtonShiftHorizontal, &opt, this );
-		y += style->pixelMetric( QStyle::PM_ButtonShiftVertical, &opt, this );
-	}
-
-	// special handling
+	// Fill color
 	QColor fillCol = m_color;
 	if (!m_readOnly && !isEnabled())
 		fillCol = palette().color(backgroundRole());
-	qDrawShadePanel( &painter, x, y, w, h, palette(), true, 1, nullptr);
-	if ( fillCol.isValid() ) {
-		painter.fillRect(QRect( x+1, y+1, w-2, h-2), QBrush(fillCol));
-	}
+
+	// Border color
+	bool isDark = palette().color(QPalette::Window).lightnessF() < 0.5;
+	QColor borderCol = isDark ? QColor(140, 140, 140) : QColor(160, 160, 160);
+
+	// Circle centered in widget, diameter = min(width, height)
+	qreal diameter = qMin(width(), height()) - 2.0;
+	if (isDown())
+		diameter -= 2.0;
+	QPointF center(width() / 2.0, height() / 2.0);
+
+	painter.setPen(QPen(borderCol, 1.5));
+	if (fillCol.isValid())
+		painter.setBrush(fillCol);
+	else
+		painter.setBrush(Qt::NoBrush);
+	painter.drawEllipse(center, diameter / 2.0, diameter / 2.0);
 }
 
 

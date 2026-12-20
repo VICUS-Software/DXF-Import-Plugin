@@ -1,14 +1,12 @@
 #ifndef QtExt_ReportFrameLongTableH
 #define QtExt_ReportFrameLongTableH
 
-
 #include <QApplication>
 
+#include "QtExt_global.h"
 #include "QtExt_Table.h"
 #include "QtExt_ReportFrameBase.h"
 #include "QtExt_TextFrame.h"
-#include "QtExt_global.h"
-
 
 namespace QtExt {
 
@@ -62,8 +60,15 @@ public:
 
 	QtExt::Table		m_table;			///< Table for room data.
 
-	qreal				m_headingSpace;		///< Space between heading and table.
-	qreal				m_previousSpace;	///< Space before this frame.
+	/*! What the heading of this table is, in the rhythm of the report.
+
+		Set this instead of the two distances below: they follow from it in update(), which is also
+		where they can be measured. NUM_BR leaves whatever was assigned to them directly.
+	*/
+	ReportStyle::BlockRole	m_headingRole = ReportStyle::NUM_BR;
+
+	qreal				m_headingSpace;		///< Space between heading and table, derived from m_headingRole.
+	qreal				m_previousSpace;	///< Space before this frame, derived from m_headingRole.
 	qreal				m_headingHeight;	///< Height of the heading
 };
 

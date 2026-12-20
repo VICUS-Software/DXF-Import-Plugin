@@ -36,13 +36,7 @@ void ReportSettingsBase::readSettings(QSettings & settings) {
 	QString activatedFrames = settings.value("ActivatedFrames").toString();
 	m_frames.clear();
 	if(!activatedFrames.isEmpty()) {
-
-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 		QStringList lst = activatedFrames.split(" ", Qt::SkipEmptyParts);
-#else
-		QStringList lst = activatedFrames.split(" ", QString::SkipEmptyParts);
-#endif
-
 		for (int i=0; i<lst.count(); ++i) {
 			bool ok;
 			int activated = lst[i].toInt(&ok);
@@ -53,7 +47,7 @@ void ReportSettingsBase::readSettings(QSettings & settings) {
 
 	m_showPageNumbers = settings.value("CurrentPageNumbersVisible", false ).toBool();
 	m_defaultFont = settings.value("ReportFont").value<QFont>();
-	m_skipFooterOnFirstPage = settings.value("SkipFooterOnFirstPage").value<bool>();
+	m_skipFooterOnFirstPage = settings.value("SkipFooterOnFirstPage").toBool();
 
 	settings.endGroup();
 }
@@ -66,9 +60,9 @@ void ReportSettingsBase::writeSettings(QSettings & settings) const {
 	}
 	settings.setValue("ActivatedFrames", frameString);
 
-	settings.setValue("CurrentPageNumbersVisible", m_showPageNumbers);
+	settings.setValue("CurrentPageNumbersVisible", m_showPageNumbers );
 	settings.setValue("ReportFont", m_defaultFont );
-	settings.setValue("SkipFooterOnFirstPage", m_skipFooterOnFirstPage);
+	settings.setValue("SkipFooterOnFirstPage", m_skipFooterOnFirstPage );
 
 	settings.endGroup();
 }

@@ -43,25 +43,25 @@ namespace QtExt {
 ComboBoxCountries::ComboBoxCountries(QWidget *parent) :
 	QComboBox (parent)
 {
-
-	 QFile file(":/text/countries.txt");
-	 file.open(QIODevice::ReadOnly);
-	 QTextStream txtStrm(&file);
-	 QStringList list;
-	 QString str;
-	 do {
-		str = txtStrm.readLine();
-		if(!str.isEmpty())
+	QFile file(":/text/countries.txt");
+	if (file.open(QIODevice::ReadOnly)) {
+		QTextStream txtStrm(&file);
+		QStringList list;
+		QString str;
+		do {
+			str = txtStrm.readLine();
+			if(!str.isEmpty())
 			list << str;
-	 } while(str != QString());
+		} while(str != QString());
 
-	 addItem("", tr("None"));
-	 foreach (const QString& str, list) {
-		 QStringList tl = str.split('|');
-		 Q_ASSERT(tl.size() == 2);
-		 addItem(tl[1], tl[0]);
-	 }
-	 setEditable(false);
+		addItem("", tr("None"));
+		foreach (const QString& str, list) {
+			QStringList tl = str.split('|');
+			Q_ASSERT(tl.size() == 2);
+			addItem(tl[1], tl[0]);
+		}
+	}
+	setEditable(false);
 }
 
 QString ComboBoxCountries::countryName() const {
@@ -73,7 +73,7 @@ QString ComboBoxCountries::countryShort() const {
 }
 
 void ComboBoxCountries::setCountry(const QString& country, bool fullName) {
-	if(fullName) {
+	if (fullName) {
 		int index = findText(country);
 		if(index == -1) {
 			addItem(country);
@@ -85,7 +85,7 @@ void ComboBoxCountries::setCountry(const QString& country, bool fullName) {
 	}
 	else {
 		int index = findData(country.toUpper());
-		if(index >= 0)
+		if (index >= 0)
 			setCurrentIndex(index);
 		else
 			setCountry("Germany");

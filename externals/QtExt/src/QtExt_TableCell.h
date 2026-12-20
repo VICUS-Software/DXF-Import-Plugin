@@ -41,8 +41,8 @@
 #include <QString>
 #include <QColor>
 
-#include "QtExt_TextFrameInformations.h"
 #include "QtExt_global.h"
+#include "QtExt_TextFrameInformations.h"
 
 namespace QtExt {
 
@@ -88,6 +88,13 @@ public:
 		\param border Border to be set (see CellBorder).
 	*/
 	qreal borderWidth(CellBorder border) const;
+
+	/*! Sets the colour of all borders of the cell; a line between two cells takes the colour of the cell with
+		the wider border there. An invalid colour draws with the pen of the painter. */
+	void setBorderColor(const QColor & color);
+
+	/*! Returns the border colour. */
+	const QColor & borderColor() const { return m_borderColor; }
 
 	/*! Sets the alignment of the text in the cell.
 		\param alignment One or a valid combination of alignments.
@@ -207,6 +214,7 @@ private:
 	qreal			m_verticalOffset;		///< Vertical offset for the text of a cell as factor of text height.
 	TextFrameInformations	m_textInfos;	///< Helds possible textRects.
 	bool			m_verticalText;			///< If true text should be drawn vertically
+	QColor			m_borderColor;			///< Colour of all borders, invalid for the pen colour of the painter.
 	QColor			m_textColor;			///< Text color
 
 //	friend class Table;

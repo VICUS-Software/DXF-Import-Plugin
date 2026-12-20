@@ -59,8 +59,11 @@ class QtExt_EXPORT Locale : public QLocale {
 public:
 	Locale();
 
-	/*! If conversion fails, 0 is returned. */
-	double toDoubleWithFallback(const QString & text, bool * ok);
+	/*! Converts text from either german or english locale, so "52,349" and "52.349" are read the same
+		regardless of the UI language.
+		If conversion fails, 0 is returned und the optional bool argument ok is set to false.
+	*/
+	double toDoubleWithFallback(const QString & text, bool * ok) const;
 };
 
 } // namespace QtExt

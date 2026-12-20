@@ -41,9 +41,9 @@
 #include <memory>
 #include <vector>
 
-#include <QtExt_ReportFrameItemBase.h>
-
 #include "QtExt_global.h"
+#include "QtExt_ReportFrameItemBase.h"
+#include "QtExt_ReportStyle.h"
 
 class QTextDocument;
 class QPaintDevice;
@@ -58,9 +58,7 @@ class QtExt_EXPORT ReportFrameBase {
 public:
 	/*! Only constructor.
 		\param report Reference to report (owner).
-		\param fontFamily Font family name used for creating standard font.
-		\param fontPointSize Fonte size for normal font in points.
-		\param textDocument Current textDocument responsible for rendering text. Necessary for derived classes.
+		\param textDocument Current text document responsible for rendering text.
 	*/
 	ReportFrameBase(	Report* report,
 						QTextDocument* textDocument);
@@ -96,6 +94,18 @@ public:
 	*/
 	size_t addItem(ReportFrameItemBase* item);
 
+	/*! Add an item and let its role decide the space it keeps to its neighbours.
+
+		The spacing is not passed in: it follows from what the block is, so that the whole report keeps
+		one rhythm and a new item cannot invent a distance of its own. \sa ReportStyle::spacing()
+
+		\param item The item, constructed without a space before or after.
+		\param role What the item is in the rhythm of the report.
+		\param paintDevice Paint device the report is laid out for.
+		\return Number of items in frame after adding this one.
+	*/
+	size_t addItem(ReportFrameItemBase* item, ReportStyle::BlockRole role, QPaintDevice * paintDevice);
+
 	/*! Add a two items to the item list which should be drawn side by side with given distance.
 		\param itemLeft Item on left side
 		\param dist Distance between the two items
@@ -105,43 +115,115 @@ public:
 	*/
 	size_t addItems(ReportFrameItemBase* itemLeft, int dist, ReportFrameItemBase* itemRight);
 
+	/*! Add two items drawn side by side and let their role decide the space the pair keeps.
+
+		The pair is one block in the rhythm: the space above it is opened by the left item, the space
+		below closed by the right one, so the two halves cannot drift apart. \sa addItem()
+
+		\param itemLeft Item on the left, constructed without a space before or after.
+		\param dist Distance between the two items.
+		\param itemRight Item on the right, constructed without a space before or after.
+		\param role What the pair is in the rhythm of the report.
+		\param paintDevice Paint device the report is laid out for.
+		\return Number of items in frame after adding them.
+	*/
+	size_t addItems(ReportFrameItemBase* itemLeft, int dist, ReportFrameItemBase* itemRight,
+					ReportStyle::BlockRole role, QPaintDevice * paintDevice);
+
+	/*! Removes all items of the frame.
+		Frames that build their items in update() must call this first - update() is called
+		on every layout pass, and the preview re-lays out on zoom, font or visibility changes.*/
+	void clearItems() { m_items.clear(); }
+
 	/*! Number of all items in the frame.*/
 	size_t itemCount() const { return m_items.size(); }
 
 	/*! Item with the given index. Index indicates sequence of items in frame.*/
 	ReportFrameItemBase* item(size_t index);
 
+	/*! Height the items of this frame have taken so far.
+
+		An item drawn beside its neighbour does not advance the y position and is left out, the same rule
+		update() measures the frame by. Used to tell what a frame has left of its page.
+	*/
+	double usedHeight() const;
+
+	/*! Takes the leading space off the first item because this frame begins a page.
+
+		A heading carries the distance that sets it apart from what stands above it. At the top of a page
+		there is nothing above it, and printing the distance anyway pushes the first line down by a different
+		amount on every page - a chapter that opens its own page starts higher than one that was pushed onto
+		the next by a page break.
+
+		Called by Report::updateFrames() after it has placed the frame, so it rebuilds nothing: it only takes
+		the space off the first visible item and off the frame height. update() builds the items anew on every
+		pass and restores the space with them.
+	*/
+	void dropLeadingSpace();
+
+	/*! Returns semantic blocks for all visible items in this frame.*/
+	std::vector<SemanticBlock> semanticBlocks() const;
+
+	/*! True if the frame prints the table of contents of the report.
+		An exporter whose format indexes the document itself replaces such a frame with a field of its
+		own, because the page numbers the frame carries are the ones of the printed report. */
+	virtual bool isTableOfContents() const { return false; }
+
+	/*! Title the table of contents is printed under, empty unless isTableOfContents(). */
+	virtual QString contentsTitle() const { return QString(); }
+
+	/*! Entries of that table of contents, empty unless isTableOfContents(). */
+	virtual std::vector<SemanticContentsEntry> contentsEntries() const {
+		return std::vector<SemanticContentsEntry>();
+	}
+
 	/*! Calculates the number of possible subframes in case the frame can be divided.
-		If the frame is indivisible it return 1.
+		If the frame is indivisible it returns 1.
+		\param paintDevice Paint device used for height calculations.
 		\param heightFirst Rest height of the first page
 		\param heightRest Height of all other pages (whole page height).
+		\return Number of subframes.
 	*/
 	virtual unsigned int numberOfSubFrames(QPaintDevice* paintDevice, double heightFirst, double heightRest) const;
 
 	/*! Calculates the number of possible subframes in case the frame can be divided.
-		If the frame is dividable it return a vector of subframes.
-		If the frame is indivisible it return only the main frame.
+		If the frame is divisible it returns a vector of subframes.
+		If the frame is indivisible it returns only the main frame.
+		\param paintDevice Paint device used for height calculations.
 		\param heightFirst Rest height of the first page
 		\param heightRest Height of all other pages (normally whole page height).
+		\return List of generated subframes.
 	*/
 	virtual std::vector<ReportFrameBase*> subFrames(QPaintDevice* paintDevice, double heightFirst, double heightRest);
 
 	/*! If true this frame will always be on a new page.*/
 	bool			m_onNewPage;
 
-	/*! This flag marks if a report shoud be hidden or not in the report manager class. */
+	/*! This flag marks if a report should be hidden or not in the report manager class. */
 	bool			m_isHidden;
 
+	/*! Returns whether item rectangles are visualized.
+		\return True if item rectangles are drawn.
+	*/
 	bool drawItemRect() const;
+
+	/*! Enables or disables visualization of item rectangles.
+		\param newDrawItemRect New visualization state.
+	*/
 	void setDrawItemRect(bool newDrawItemRect);
 
 protected:
+	/*! Space a block of the given role keeps here: what ReportStyle states for it, collapsed against
+		the block it follows. \sa addItem()
+	*/
+	ReportStyle::BlockSpacing resolveSpacing(ReportStyle::BlockRole role, QPaintDevice * paintDevice);
+
 	Report*												m_report;				///< Reference to report.
 	QTextDocument*										m_textDocument;			///< Pointer to text document object responsible for rendering text and images.
 	QRectF												m_wholeFrameRect;		///< Rectangle of the whole area.
-	std::vector<std::shared_ptr<ReportFrameItemBase>>	m_items;				///< List of items to be drawn
-	std::vector<ReportFrameBase*>						m_currentSubFrames;		///< Store all subframes created from subFrames function
-	bool												m_drawItemRect = false;
+	std::vector<std::shared_ptr<ReportFrameItemBase>>	m_items;				///< List of items to be drawn.
+	std::vector<ReportFrameBase*>						m_currentSubFrames;		///< Subframes created by subFrames().
+	bool												m_drawItemRect = false;	///< If true item rectangles are visualized.
 
 	/*! Create a list of frame numbers that fits in the given page heights.
 		\param paintDevice Used paint device. Necessary for height calculations
@@ -154,6 +236,6 @@ protected:
 	std::vector<size_t> lastItemOnPageList(QPaintDevice* paintDevice, double heightFirst, double heightRest) const;
 };
 
-} // namespace QtExt {
+} // namespace QtExt
 
 #endif // QtExt_ReportFrameBaseH

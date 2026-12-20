@@ -26,6 +26,9 @@ public:
 	/*! Switches button to active mode and set the "hovered" style sheet, even if mouse leaves label. */
 	void setActive(bool active);
 
+	/*! If false, the text does not turn bold under the mouse (the owner shows hover differently). Default is true. */
+	void setHoverBold(bool hoverBold) { m_hoverBold = hoverBold; }
+
 signals:
 	/*! Emitted when user left-clicks in label.
 		\code
@@ -39,11 +42,7 @@ protected:
 	void mousePressEvent(QMouseEvent* event) override;
 
 	/*! Alters stylesheet and sets m_hovered flag. */
-#if QT_VERSION >= QT_VERSION_CHECK(6,0,0)
 	void enterEvent(QEnterEvent *ev) override;
-#else
-	void enterEvent(QEvent *ev) override;
-#endif
 	/*! Alters stylesheet and clears m_hovered flag. */
 	void leaveEvent(QEvent *ev) override;
 
@@ -54,6 +53,8 @@ private:
 	unsigned int		m_id		= -1;
 
 	bool				m_active	= false;
+	/*! See setHoverBold(). */
+	bool				m_hoverBold	= true;
 
 };
 

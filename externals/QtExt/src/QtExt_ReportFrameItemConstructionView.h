@@ -36,30 +36,42 @@
 #ifndef QtExt_ReportFrameItemConstructionViewH
 #define QtExt_ReportFrameItemConstructionViewH
 
+#include "QtExt_global.h"
 #include "QtExt_ReportFrameItemBase.h"
 #include "QtExt_ConstructionGraphicsSceneBase.h"
-#include "QtExt_global.h"
 
 namespace QtExt {
 
-struct ConstructionViewSetup {
-	QVector<ConstructionLayer>								m_layers;
-	QString													m_leftBottomLabel;
-	QString													m_rightTopLabel;
-	int														m_visibleItems = QtExt::ConstructionGraphicsSceneBase::VI_All;
-	double													m_height = -1;
-	double													m_resolution = 1.0;
-	QColor													m_backgroundColor = Qt::white;
-	QVector<QtExt::ConstructionGraphicsSceneBase::LineMarker>	m_lineMarker;
-	QtExt::ConstructionGraphicsSceneBase::AreaMarker			m_areaMarker;
+/*! Setup data for a 1D construction view exported in reports. */
+struct QtExt_EXPORT ConstructionViewSetup1D {
+	QVector<ConstructionLayer>								m_layers;		///< Construction layers to render.
+	QString													m_leftBottomLabel;	///< Label shown at the lower-left corner.
+	QString													m_rightTopLabel;	///< Label shown at the upper-right corner.
+	int														m_visibleItems = QtExt::ConstructionGraphicsSceneBase::VI_All;	///< Visibility flags for scene items.
+	double													m_height = -1;	///< Explicit item height, or negative for auto height.
+	double													m_resolution = 30;	///< Scene resolution factor.
+	QColor													m_backgroundColor = Qt::white;	///< Scene background color.
+	QVector<QtExt::ConstructionGraphicsSceneBase::LineMarker>	m_lineMarker;	///< Line markers shown in the scene.
+	QtExt::ConstructionGraphicsSceneBase::AreaMarker			m_areaMarker;	///< Optional highlighted area marker.
 };
 
+/*! Report frame item rendering a 1D construction view. */
 class QtExt_EXPORT ReportFrameItemConstructionView : public QtExt::ReportFrameItemBase
 {
 public:
-	ReportFrameItemConstructionView(const ConstructionViewSetup& constructionView, QPaintDevice* paintDevice, double width, bool horizontal,
+	/*! Constructor.
+		\param constructionView Setup data describing the rendered construction view.
+		\param paintDevice Paint device used for geometry calculations.
+		\param width Available item width.
+		\param horizontal If true the scene is rendered horizontally.
+		\param spaceAfter Space inserted after the item.
+		\param spaceBefore Space inserted before the item.
+		\param canPageBreakAfter If true a page break may follow this item.
+	*/
+	ReportFrameItemConstructionView(const ConstructionViewSetup1D& constructionView, QPaintDevice* paintDevice, double width, bool horizontal,
 									double spaceAfter = 0, double spaceBefore = 0, bool canPageBreakAfter = false);
 
+	/*! Destructor. */
 	~ReportFrameItemConstructionView();
 
 	/*! Create a surrounding rect based on the current settings and the given paintDevice and width.
@@ -70,8 +82,11 @@ public:
 	/*! Draw the item with the given painter at the given position and set the position for the next item.*/
 	virtual void drawItem(QPainter* painter, QPointF& pos) override;
 
+	/*! Append semantic figure payload for export.*/
+	virtual void appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const override;
+
 private:
-	ConstructionGraphicsSceneBase*	m_constructionScene;
+	ConstructionGraphicsSceneBase*	m_constructionScene;	///< Scene rendering the construction view.
 };
 
 } // namespace QtExt

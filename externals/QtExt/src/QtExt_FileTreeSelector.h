@@ -40,13 +40,14 @@
 #include <QTreeWidget>
 #include <QDir>
 
+
 #include "QtExt_global.h"
 
 namespace QtExt {
 
 /*! \brief Class contains filename, path and splitted path.
 */
-struct FileWrapper {
+struct QtExt_EXPORT FileWrapper {
 	/*! Standard constructor.*/
 	FileWrapper() :
 		m_temporary(false)

@@ -156,16 +156,16 @@ static int degree16(qreal angle) {
 	return int(angle * 16.0);
 }
 
-void drawInsulationHatch(QPainter* painter, const QRectF& rect, qreal density) {
+void drawInsulationHatch(QPainter* painter, const QRectF& rect, qreal density, bool forceVertical) {
 	Q_ASSERT(painter);
 
 	qreal height = rect.height();
 	qreal width = rect.width();
-	if(density < 3)
+	if (density < 3)
 		density = 3.0;
 
-	if( height >= width) {
-		int n = int(height / width * density);
+	if( height >= width || forceVertical) {
+		int n = std::max(1, 2 + int(10.0 * height / (width * density)));
 		qreal hs = height / n;
 		qreal r = hs / 2.0;
 

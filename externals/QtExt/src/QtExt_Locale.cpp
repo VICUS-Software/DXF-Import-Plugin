@@ -41,15 +41,17 @@ Locale::Locale() {
 	setNumberOptions(QLocale::RejectGroupSeparator | QLocale::OmitGroupSeparator);
 }
 
-double Locale::toDoubleWithFallback(const QString & text, bool * ok) {
+double Locale::toDoubleWithFallback(const QString & text, bool * ok) const {
 	Q_ASSERT(ok != nullptr);
 
-	double val = toDouble(text, ok);
-	if (ok != nullptr && *ok)
-		return val;
+	// we parse only english strings - as we have no group separators, we can
+	// simply replace , with . and parse using the c-locale
+	QString s = text.trimmed();
+	s.replace(',', '.');
 
-	// fall-back on C-locale
-	val = text.toDouble(ok);
+	QLocale cLoc = QLocale::c();
+	cLoc.setNumberOptions(QLocale::RejectGroupSeparator);
+	double val = cLoc.toDouble(s, ok);
 	if (ok != nullptr && *ok)
 		return val;
 	else

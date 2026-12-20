@@ -138,11 +138,7 @@ NorthPanel::NorthPanel( QWidget * parent) :
 	m_labelLogo->setVisible( true );
 	m_progressWidget->setVisible(false);
 
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-	unsigned int npHeight = qMax(50, m_labelLogo->pixmap(Qt::ReturnByValue).height());
-#else
-	unsigned int npHeight = qMax(50, m_labelLogo->pixmap()->height());
-#endif
+	unsigned int npHeight = qMax(50, m_labelLogo->pixmap().height());
 	resize(100, npHeight);
 	setMinimumHeight(npHeight);
 	setMaximumHeight(npHeight);

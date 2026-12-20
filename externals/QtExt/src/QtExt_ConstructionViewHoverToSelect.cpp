@@ -39,12 +39,7 @@ void ConstructionViewHoverToSelect::mouseReleaseEvent(QMouseEvent * event) {
 }
 
 
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-void ConstructionViewHoverToSelect::enterEvent(QEnterEvent * event)
-#else
-void ConstructionViewHoverToSelect::enterEvent(QEvent * event)
-#endif
-{
+void ConstructionViewHoverToSelect::enterEvent(QEnterEvent * event) {
 	if (m_diagramScene == nullptr || !isEnabled())
 		return;
 

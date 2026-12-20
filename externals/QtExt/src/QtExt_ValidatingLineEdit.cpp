@@ -35,25 +35,120 @@
 
 #include "QtExt_ValidatingLineEdit.h"
 
+#include <limits>
+
+#include <QFont>
 #include <QPalette>
 #include <QEvent>
-#include <QTimer>
+#include <QPainter>
+#include <QPainterPath>
 
 #include "QtExt_Style.h"
 #include "QtExt_Locale.h"
 
 namespace QtExt {
 
+namespace {
+
+/*! Error message that pops up below an invalid ValidatingLineEdit: a callout in the error tint with a small
+	tip pointing at the field. It is a child of the top-level window, so it floats above the layout without
+	moving other widgets. If there is no room below the field, it is placed above.
+*/
+class ErrorPopup : public QWidget {
+public:
+	explicit ErrorPopup(QWidget * field) :
+		QWidget(field->window()),
+		m_field(field)
+	{
+		setAttribute(Qt::WA_TransparentForMouseEvents);
+		hide();
+	}
+
+	/*! Sets the message, places the popup at the field and shows it. */
+	void showMessage(const QString & text) {
+		m_text = text;
+		reposition();
+		show();
+		raise();
+		update();
+	}
+
+	void reposition() {
+		const QFontMetrics metrics(font());
+		const int maxWidth = qMax(m_field->width(), MIN_WIDTH);
+		const QRect textRect = metrics.boundingRect(QRect(0, 0, maxWidth - 2*H_PADDING, 1000), Qt::TextWordWrap, m_text);
+		const int w = qMin(maxWidth, textRect.width() + 2*H_PADDING + 2);
+		const int h = textRect.height() + 2*V_PADDING + TIP_SIZE;
+		QPoint pos = m_field->mapTo(parentWidget(), QPoint(0, m_field->height() + GAP));
+		m_above = pos.y() + h > parentWidget()->height();
+		if (m_above)
+			pos = m_field->mapTo(parentWidget(), QPoint(0, -GAP - h));
+		setGeometry(pos.x(), pos.y(), w, h);
+	}
+
+protected:
+	void paintEvent(QPaintEvent *) override {
+		QPainter painter(this);
+		painter.setRenderHint(QPainter::Antialiasing);
+		const QRectF body = m_above ? QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5 - TIP_SIZE)
+									: QRectF(rect()).adjusted(0.5, 0.5 + TIP_SIZE, -0.5, -0.5);
+		QPainterPath path;
+		path.addRoundedRect(body, RADIUS, RADIUS);
+		// tip pointing at the field
+		QPainterPath tip;
+		const qreal tipBase = m_above ? body.bottom() - 1 : body.top() + 1;
+		const qreal tipPoint = m_above ? rect().bottom() + 0.5 : 0.5;
+		tip.moveTo(TIP_X - TIP_SIZE, tipBase);
+		tip.lineTo(TIP_X, tipPoint);
+		tip.lineTo(TIP_X + TIP_SIZE, tipBase);
+		tip.closeSubpath();
+		painter.setPen(QPen(QColor(Style::ErrorEditFieldBorder), 1));
+		painter.setBrush(QColor(Style::ErrorEditFieldBackground));
+		painter.drawPath(path.united(tip));
+		painter.setPen(palette().color(QPalette::WindowText));
+		painter.drawText(body.adjusted(H_PADDING, V_PADDING, -H_PADDING, -V_PADDING),
+						 Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignVCenter, m_text);
+	}
+
+private:
+	static constexpr int MIN_WIDTH = 220;
+	static constexpr int H_PADDING = 8;
+	static constexpr int V_PADDING = 5;
+	static constexpr int TIP_SIZE = 6;
+	static constexpr int TIP_X = 16;
+	static constexpr int GAP = 2;
+	static constexpr qreal RADIUS = 5.0;
+
+	QWidget		*m_field;
+	QString		m_text;
+	/*! True if the popup is placed above the field (no room below). */
+	bool		m_above = false;
+};
+
+} // namespace
+
+
 ValidatingLineEdit::ValidatingLineEdit(QWidget * parent) :
-	QLineEdit(parent)
+	QLineEdit(parent),
+	m_delayedUpdateTimer(new QTimer(this)),
+	m_delayedUpdateEnabled(false),
+	m_delayedUpdateInterval(250)
 {
 	// customize appearance
 	QPalette palEdit;
 	palEdit.setColor(QPalette::Base, Style::EditFieldBackground);
 	setPalette(palEdit);
 	setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	m_delayedUpdateTimer->setSingleShot(true);
 	connect(this, SIGNAL(textChanged(const QString&)), this, SLOT(onTextChanged(const QString&)));
+	connect(this, SIGNAL(textEdited(const QString&)), this, SLOT(onTextEdited(const QString&)));
 	connect(this, SIGNAL(editingFinished()), this, SLOT(onEditingFinished()));
+	connect(m_delayedUpdateTimer, SIGNAL(timeout()), this, SLOT(onDelayedUpdateTimeout()));
+}
+
+
+ValidatingLineEdit::~ValidatingLineEdit() {
+	delete m_errorPopup;
 }
 
 
@@ -72,7 +167,6 @@ void ValidatingLineEdit::setValidator(ValidatorBase* validator) {
 	ValidatingInputBase::setValidator(validator);
 }
 
-
 bool ValidatingLineEdit::isValidNumber(double & val) const {
 	bool ok;
 	QString textTemp = text();
@@ -86,10 +180,10 @@ bool ValidatingLineEdit::isValidNumber(double & val) const {
 	return ok;
 }
 
-
 void ValidatingLineEdit::setEnabled(bool enabled) {
 	QLineEdit::setEnabled(enabled);
 	onTextChanged(text());
+	update();
 }
 
 
@@ -99,10 +193,30 @@ void ValidatingLineEdit::setReadOnly(bool readOnly) {
 }
 
 
+void ValidatingLineEdit::setHighlighted(bool highlighted) {
+	m_highlighted = highlighted;
+	onTextChanged(text());
+}
+
+
 void ValidatingLineEdit::setEmptyAllowed(bool allowEmpty, const QString & placeholderText) {
 	m_allowEmpty = allowEmpty;
 	setPlaceholderText(placeholderText);
 	onTextChanged(text()); // this will update the value and state of the line edit
+}
+
+
+void ValidatingLineEdit::setDelayedUpdateEnabled(bool enabled) {
+	m_delayedUpdateEnabled = enabled;
+	if (!m_delayedUpdateEnabled)
+		m_delayedUpdateTimer->stop();
+}
+
+
+void ValidatingLineEdit::setDelayedUpdateInterval(int ms) {
+	m_delayedUpdateInterval = ms;
+	if (m_delayedUpdateInterval < 0)
+		m_delayedUpdateInterval = 0;
 }
 
 
@@ -143,7 +257,6 @@ void ValidatingLineEdit::setFromParameterOrDefault(const IBK::Parameter & p, con
 	}
 }
 
-
 void ValidatingLineEdit::setValue(double value) {
 	QString textTemp;
 	if (m_formatter.get() != nullptr) {
@@ -169,7 +282,6 @@ void ValidatingLineEdit::setValue(double value) {
 		m_value = value;
 }
 
-
 void ValidatingLineEdit::setText(const QString& str) {
 	blockSignals(true);
 	QLineEdit::setText(str.trimmed());
@@ -184,11 +296,18 @@ void ValidatingLineEdit::onEditingFinished() {
 		return;
 	m_editingFinishedEmitted = true;
 
+	// a delayed update still pending is due now, editing is over
+	if (m_delayedUpdateEnabled && m_delayedUpdateTimer->isActive()) {
+		m_delayedUpdateTimer->stop();
+		if (isValid())
+			emit delayedEditingFinishedSuccessfully();
+	}
+
 	if (isValid())
 		emit editingFinishedSuccessfully();
 
 	// Reset guard flag after a short delay, so it's ready for next editing session
-	QTimer::singleShot(100, [this]() { m_editingFinishedEmitted = false; });
+	QTimer::singleShot(100, this, [this]() { m_editingFinishedEmitted = false; });
 }
 
 
@@ -196,17 +315,36 @@ void ValidatingLineEdit::onTextChanged ( const QString& ) {
 	QPalette pal = palette();
 	QPalette basePal;
 	pal.setColor(QPalette::Base, basePal.color(QPalette::Base));
+	pal.setColor(QPalette::Text, basePal.color(QPalette::Text));
 	setPalette(pal);
+	// the highlight of an important result is only shown while read-only
+	const bool highlight = m_highlighted && isReadOnly() && isEnabled();
+	// only the bold weight set here is taken back, a font set by the caller stays
+	if (highlight != m_highlightFontApplied) {
+		QFont f = font();
+		f.setBold(highlight);
+		setFont(f);
+		m_highlightFontApplied = highlight;
+	}
 
+	if (!isEnabled() || isReadOnly()) {
+		m_errorText.clear();
+		updateErrorPopup();
+	}
 	if (!isEnabled()) {
 		setToolTip("");
 		setPalette(QPalette()); // reset default palette so that text becomes disabled
 		return;
 	}
 	if (isReadOnly()) {
-		QPalette palEdit = palette();
-		palEdit.setColor(QPalette::Base, Style::ReadOnlyEditFieldBackground);
-		setPalette(palEdit);
+		// the read-only background itself comes from the widget style (same as for any QLineEdit),
+		// only the highlight of an important result is set here
+		if (highlight) {
+			QPalette palEdit = palette();
+			palEdit.setColor(QPalette::Base, Style::HighlightedEditFieldBackground);
+			palEdit.setColor(QPalette::Text, Style::HighlightedEditFieldText);
+			setPalette(palEdit);
+		}
 		setToolTip("");
 		return;
 	}
@@ -223,19 +361,95 @@ void ValidatingLineEdit::onTextChanged ( const QString& ) {
 		else {
 			setToolTip(m_toolTip);
 		}
+		// the popup states what is wrong first (no number / valid range), then the description
+		m_errorText = errorReason();
+		if (!toolTip().isEmpty())
+			m_errorText += (m_errorText.isEmpty() ? QString() : QString("\n")) + toolTip();
 	}
 	else {
 		setToolTip("");
+		m_errorText.clear();
 	}
+	updateErrorPopup();
 }
 
 
-void ValidatingLineEdit::changeEvent(QEvent *event) {
-	if (event->type() == QEvent::EnabledChange) {
-		onTextChanged(QString());
+void ValidatingLineEdit::onTextEdited(const QString &) {
+	if (!m_delayedUpdateEnabled)
+		return;
+	m_delayedUpdateTimer->start(m_delayedUpdateInterval);
+}
+
+
+void ValidatingLineEdit::onDelayedUpdateTimeout() {
+	if (m_delayedUpdateEnabled && isValid())
+		emit delayedEditingFinishedSuccessfully();
+}
+
+
+bool ValidatingLineEdit::event(QEvent *event) {
+	// the base class updates its text layout on font, palette and style changes
+	const bool res = QLineEdit::event(event);
+	switch (event->type()) {
+		case QEvent::EnabledChange:
+			onTextChanged(QString());
+		break;
+		case QEvent::FocusIn:
+		case QEvent::FocusOut:
+		case QEvent::Enter:
+		case QEvent::Leave:
+		case QEvent::Hide:
+		case QEvent::Resize:
+			updateErrorPopup();
+		break;
+		default: ;
 	}
+	return res;
+}
+
+
+QString ValidatingLineEdit::errorReason() const {
+	double val;
+	if (!isValidNumber(val))
+		return m_acceptOnlyInteger ? tr("Please enter a whole number.") : tr("Please enter a number.");
+	// a custom validator describes its rules in its tool tip
+	if (m_validator.get() != nullptr)
+		return QString();
+	const bool hasMin = m_minVal > -std::numeric_limits<double>::max();
+	const bool hasMax = m_maxVal < std::numeric_limits<double>::max();
+	if (!hasMin && !hasMax)
+		return QString();
+	QLocale loc;
+	const QString value = tr("value");
+	QString range;
+	if (hasMin && hasMax)
+		range = QString("%1 %2 %3 %4 %5").arg(loc.toString(m_minVal, 'g', 10), m_minValueAllowed ? QString("≤") : QString("<"),
+											  value, m_maxValueAllowed ? QString("≤") : QString("<"), loc.toString(m_maxVal, 'g', 10));
+	else if (hasMin)
+		range = QString("%1 %2 %3").arg(value, m_minValueAllowed ? QString("≥") : QString(">"), loc.toString(m_minVal, 'g', 10));
+	else
+		range = QString("%1 %2 %3").arg(value, m_maxValueAllowed ? QString("≤") : QString("<"), loc.toString(m_maxVal, 'g', 10));
+	return tr("Valid range: %1").arg(range);
+}
+
+
+void ValidatingLineEdit::updateErrorPopup() {
+	const bool show = !m_errorText.isEmpty() && isVisible() && isEnabled() && !isReadOnly() &&
+					  (hasFocus() || underMouse());
+	if (!show) {
+		if (m_errorPopup != nullptr)
+			m_errorPopup->hide();
+		return;
+	}
+	// the popup belongs to the top-level window, recreate it if the field moved to another window
+	if (m_errorPopup != nullptr && m_errorPopup->parentWidget() != window()) {
+		delete m_errorPopup;
+		m_errorPopup = nullptr;
+	}
+	if (m_errorPopup == nullptr)
+		m_errorPopup = new ErrorPopup(this);
+	static_cast<ErrorPopup*>(m_errorPopup.data())->showMessage(m_errorText);
 }
 
 
 } // namespace QtExt
-

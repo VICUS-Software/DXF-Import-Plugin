@@ -44,7 +44,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
-#include <QScreen>
 
 #include <IBK_messages.h>
 #include <IBK_FormatString.h>
@@ -52,6 +51,7 @@
 #include <QFileDialog>
 
 #include "QtExt_LanguageHandler.h"
+#include "QtExt_Style.h"
 
 namespace QtExt {
 
@@ -82,11 +82,7 @@ const char * const FIXED_FONT_FAMILY = "Consolas";
 	m_ui->textBrowserChangeLog->setWordWrapMode(QTextOption::NoWrap);
 	m_ui->progressBarDownload->setVisible(false);
 
-	QScreen *screen = QGuiApplication::primaryScreen();
-	QRect  screenGeometry = screen->geometry();
-	int height = screenGeometry.height();
-	int width = screenGeometry.width();
-	resize(QSize(width*0.6, height*0.8));
+	Style::resizeToScreen(this, 0.6, 0.8);
 
 	connect(m_networkManager, SIGNAL(finished(QNetworkReply*)),
 			this, SLOT(onDownloadFinished(QNetworkReply*)));
@@ -187,18 +183,20 @@ void AutoUpdateDialog::onDownloadFinished(QNetworkReply* reply) {
 			baseDir.mkpath(m_updateFilePath);
 		m_updateFilePath = targetFile; // now updateFilePath holds full path to downloaded file
 		QFile f(targetFile);
-		f.open(QIODevice::WriteOnly);
-		// this might be several Megabytes (..100Mb), but that isn't an issue with todays memory availability, right?
-		QByteArray downloadedData = reply->readAll();
-		f.write(downloadedData);
-		// compute MD5 hash
-		std::vector<unsigned char> data(downloadedData.data(), downloadedData.data() + downloadedData.size());
-		m_updateFileMD5 = IBK::md5_str(data);
-		f.close();
+		bool success = f.open(QIODevice::WriteOnly);
+		if (success) {
+			// this might be several Megabytes (..100Mb), but that isn't an issue with todays memory availability, right?
+			QByteArray downloadedData = reply->readAll();
+			f.write(downloadedData);
+			// compute MD5 hash
+			std::vector<unsigned char> data(downloadedData.data(), downloadedData.data() + downloadedData.size());
+			m_updateFileMD5 = IBK::md5_str(data);
+			f.close();
+		}
 
 		// now check if the file was actually written or if it was moved by
 		// virus scan software etc.
-		if (!QFileInfo::exists(targetFile) || QFileInfo(targetFile).size() == 0) {
+		if (!success || !QFileInfo::exists(targetFile) || QFileInfo(targetFile).size() == 0) {
 			QMessageBox::information(this, tr("Download complete"), tr("The update installer could not be stored "
 																	   "on the machine, possibly through access restrictions. "
 																	   "Please download and install the update manually."));

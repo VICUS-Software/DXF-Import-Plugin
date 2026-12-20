@@ -105,11 +105,7 @@ protected:
 	/*! Re-implemented to draw the icon button. */
 	virtual void paintEvent ( QPaintEvent * event ) override;
 	/*! Re-implemented to highlight the button (if enabled). */
-#if  QT_VERSION >= QT_VERSION_CHECK(6,0,0)
 	virtual void enterEvent ( QEnterEvent * event ) override;
-#else
-	virtual void enterEvent ( QEvent * event ) override;
-#endif
 	/*! Re-implemented to remove highlighting. */
 	virtual void leaveEvent ( QEvent * event ) override;
 	/*! Re-implemented to check for click events. */

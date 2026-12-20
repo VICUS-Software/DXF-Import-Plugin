@@ -4,97 +4,53 @@
 <context>
     <name>AutoUpdateDialog</name>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="14"/>
         <source>Software update</source>
-        <translation>Softwareaktualisierung</translation>
+        <translation type="vanished">Softwareaktualisierung</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="20"/>
         <source>A new software version is available</source>
-        <translation>Eine neue Softwareversion ist verfügbar</translation>
+        <translation type="vanished">Eine neue Softwareversion ist verfügbar</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="26"/>
         <source>New version:</source>
-        <translation>Neue Version:</translation>
+        <translation type="vanished">Neue Version:</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="44"/>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="77"/>
-        <source>TextLabel</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="51"/>
         <source>Changes:</source>
-        <translation>Änderungen:</translation>
+        <translation type="vanished">Änderungen:</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="58"/>
         <source>Current version:</source>
-        <translation>Aktuelle Version:</translation>
+        <translation type="vanished">Aktuelle Version:</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="84"/>
         <source>Download update</source>
-        <translation>Aktualisierung herunterladen</translation>
+        <translation type="vanished">Aktualisierung herunterladen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="98"/>
         <source>Skip update...</source>
-        <translation>Update überspringen...</translation>
+        <translation type="vanished">Update überspringen...</translation>
     </message>
 </context>
 <context>
     <name>BrowseFilenameWidget</name>
     <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.ui" line="26"/>
-        <source>Form</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.ui" line="44"/>
         <source>...</source>
-        <translation type="unfinished">...</translation>
-    </message>
-    <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.ui" line="79"/>
-        <source>Use relative path to project directory</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DateTimeInputDialog</name>
-    <message>
-        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="14"/>
-        <source>Dialog</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="47"/>
-        <source>dd.MM.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="64"/>
-        <source>label</source>
-        <translation type="unfinished"></translation>
+        <translation type="obsolete">...</translation>
     </message>
 </context>
 <context>
     <name>DisclaimerFrame</name>
     <message>
-        <location filename="../../src/QtExt_HeaderFrame.cpp" line="76"/>
         <source>%1</source>
-        <translation>%1</translation>
+        <translation type="vanished">%1</translation>
     </message>
 </context>
 <context>
     <name>ExpandableWidget</name>
     <message>
-        <location filename="../../src/QtExt_ExpandableWidget.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Formular</translation>
     </message>
 </context>
 <context>
@@ -108,7 +64,7 @@
         <translation type="vanished">Demoversion - nicht für kommerzielle Verwendung.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_FooterFrame.cpp" line="138"/>
+        <location filename="../../src/QtExt_FooterFrame.h" line="98"/>
         <source>&lt;small&gt;Page %1 of %2&lt;/small&gt;</source>
         <translation>&lt;small&gt;Seite %1 von %2&lt;/small&gt;</translation>
     </message>
@@ -203,34 +159,122 @@
 <context>
     <name>PanelButton</name>
     <message>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="109"/>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="125"/>
+        <location filename="../../src/QtExt_PanelButton.cpp" line="108"/>
         <source>Alt+3</source>
         <translation>Alt+3</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="112"/>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="128"/>
+        <location filename="../../src/QtExt_PanelButton.cpp" line="111"/>
         <source>Alt+4</source>
         <translation>Alt+4</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="115"/>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="131"/>
+        <location filename="../../src/QtExt_PanelButton.cpp" line="114"/>
         <source>Alt+2</source>
         <translation>Alt+2</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="118"/>
-        <location filename="../../src/QtExt_PanelButton.cpp" line="134"/>
+        <location filename="../../src/QtExt_PanelButton.cpp" line="117"/>
         <source>Alt+1</source>
         <translation>Alt+1</translation>
     </message>
 </context>
 <context>
+    <name>QObject</name>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="120"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="95"/>
+        <source>Frame %1</source>
+        <translation>Abschnitt %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="280"/>
+        <source>AsciiDoc</source>
+        <translation>AsciiDoc</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="284"/>
+        <source>AsciiDoc file (*.adoc)</source>
+        <translation>AsciiDoc-Datei (*.adoc)</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="297"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="105"/>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="204"/>
+        <source>Cannot create directory &apos;%1&apos;.</source>
+        <translation>Verzeichnis &apos;%1&apos; kann nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="306"/>
+        <source>Cannot create image directory &apos;%1&apos;.</source>
+        <translation>Bildverzeichnis &apos;%1&apos; kann nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="314"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="114"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="197"/>
+        <source>Cannot open file &apos;%1&apos; for writing.</source>
+        <translation>Datei &apos;%1&apos; kann nicht zum Schreiben geöffnet werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="322"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="229"/>
+        <source>Exported: %1</source>
+        <translation>Exportiert: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AsciiDocReportWriter.cpp" line="364"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="274"/>
+        <source>Figure</source>
+        <translation>Abbildung</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="119"/>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="1639"/>
+        <source>Cannot write file &apos;%1&apos;.</source>
+        <translation>Datei &apos;%1&apos; kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="171"/>
+        <source>HTML</source>
+        <translation>HTML</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="175"/>
+        <source>HTML file (*.html *.htm)</source>
+        <translation>HTML-Datei (*.html *.htm)</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="211"/>
+        <location filename="../../src/QtExt_HtmlReportWriter.cpp" line="228"/>
+        <source>Report Export</source>
+        <translation>Berichtsexport</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="631"/>
+        <source>Cannot decode embedded PNG image.</source>
+        <translation>Eingebettetes PNG-Bild kann nicht dekodiert werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="638"/>
+        <source>Cannot load image &apos;%1&apos;.</source>
+        <translation>Bild &apos;%1&apos; kann nicht geladen werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="1327"/>
+        <source>OpenDocument Text</source>
+        <translation>OpenDocument-Text</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_OdtReportWriter.cpp" line="1331"/>
+        <source>OpenDocument Text file (*.odt)</source>
+        <translation>OpenDocument-Textdatei (*.odt)</translation>
+    </message>
+</context>
+<context>
     <name>QtExt::AutoUpdateDialog</name>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="161"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="175"/>
         <source>Download error</source>
         <translation>Download-Fehler</translation>
     </message>
@@ -239,46 +283,51 @@
         <translation type="vanished">Konnte die Aktualisierungs-Setup-Datei nicht herunterladen.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="161"/>
-        <source>Couldn&apos;t download the update.</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="136"/>
+        <source>Select folder</source>
+        <translation>Ordner auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="183"/>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="190"/>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="199"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="175"/>
+        <source>Couldn&apos;t download the update.</source>
+        <translation>Das Update konnte nicht heruntergeladen werden.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="200"/>
         <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="208"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="220"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="229"/>
         <source>Download complete</source>
         <translation>Download abgeschlossen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="183"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="200"/>
         <source>The update installer could not be stored on the machine, possibly through access restrictions. Please download and install the update manually.</source>
         <translation>Die Installationsdatei für das Update konnte nicht gespeichert werden. Eine mögliche Ursache wären Zugriffsbeschränkungen (Schreibschutz). Bitte laden und installieren Sie das Update manuell.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="191"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="209"/>
         <source>The software updater has downloaded the update installer (to &apos;%1&apos;).
 You must restart the program to apply the update!</source>
         <translation>Es wurde eine Installationsdatei für ein Update geladen (nach &apos;%1&apos;).
 Bitte starten Sie das Programm neu um das Update zu aktivieren!</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="193"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="211"/>
         <source>Close the software and install update</source>
-        <translation type="unfinished"></translation>
+        <translation>Software schließen und Update installieren</translation>
     </message>
     <message>
         <source>Close PostProc and install update</source>
         <translation type="vanished">PostProc schließen und Update installieren</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="219"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="240"/>
         <source>Skip update</source>
         <translation>Update überspringen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="220"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="241"/>
         <source>Would you like to skip this update and and not be reminded again for this version?</source>
         <translation>Möchten Sie diese Aktualisierung überspringen und nicht erneut an diese Version erinnert werden?</translation>
     </message>
@@ -287,14 +336,14 @@ Bitte starten Sie das Programm neu um das Update zu aktivieren!</translation>
         <translation type="vanished">Die Softwareaktualisierung wurde heruntergeladen. Bitte schließen Sie das Programm zur Installation der Aktualisierung!</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="199"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="220"/>
         <source>The software updater has downloaded the new software package in %1.
 The disk image will now be mounted (you may need to enable third party app downloads in the security settings).</source>
         <translation>Die Softwareaktualisierung wurde heruntergeladen in %1.
 Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von Drittparteien in den Sicherheitseinstellungen erlaubt werden).</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="208"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.cpp" line="229"/>
         <source>The software updater has downloaded the new software package in %1.</source>
         <translation>Die Softwareaktualisierung wurde heruntergeladen in %1.</translation>
     </message>
@@ -302,26 +351,67 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
         <source>The software updater has downloaded the new software package in %1. The disk image will now be mounted (you may need to enable third party software in the security settings).</source>
         <translation type="vanished">Die Softwareaktualisierung wurde heruntergeladen in %1. Das Festplatten-Image wird nun eingebunden (App Downloads von Drittparteien müssen eventuell in den Sicherheitseinstellungen erlaubt werden).</translation>
     </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="14"/>
+        <source>Software update</source>
+        <translation>Softwareaktualisierung</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="20"/>
+        <source>A new software version is available</source>
+        <translation>Eine neue Softwareversion ist verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="37"/>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="91"/>
+        <source>TextLabel</source>
+        <translation>TextLabel</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="44"/>
+        <source>Changes:</source>
+        <translation>Änderungen:</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="51"/>
+        <source>Skip update...</source>
+        <translation>Update überspringen...</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="58"/>
+        <source>Current version:</source>
+        <translation>Aktuelle Version:</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="65"/>
+        <source>Download update</source>
+        <translation>Update herunterladen</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_AutoUpdateDialog.ui" line="79"/>
+        <source>New version:</source>
+        <translation>Neue Version:</translation>
+    </message>
 </context>
 <context>
     <name>QtExt::AutoUpdater</name>
     <message>
-        <location filename="../../src/QtExt_AutoUpdater.cpp" line="221"/>
+        <location filename="../../src/QtExt_AutoUpdater.cpp" line="185"/>
         <source>Connection error</source>
         <translation>Verbindungsfehler</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdater.cpp" line="221"/>
+        <location filename="../../src/QtExt_AutoUpdater.cpp" line="185"/>
         <source>Could not retrieve update information.</source>
         <translation>Konnte Aktualisierungsinformationen nicht erhalten.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdater.cpp" line="344"/>
+        <location filename="../../src/QtExt_AutoUpdater.cpp" line="308"/>
         <source>No update available</source>
         <translation>Keine Aktualisierung verfügbar</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_AutoUpdater.cpp" line="346"/>
+        <location filename="../../src/QtExt_AutoUpdater.cpp" line="310"/>
         <source>There is currently no update available for this software and platform/OS.</source>
         <translation>Es gibt aktuell keine neuere Programmversion für diese Software und dieses Betriebssystem.</translation>
     </message>
@@ -329,27 +419,38 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
 <context>
     <name>QtExt::BrowseFilenameWidget</name>
     <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="176"/>
         <source>Error with relative path</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Fehler mit relativem Pfad</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="177"/>
         <source>Could not switch to relative path and taking absolute path
 (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">Konnte nicht auf relativen Pfad wechseln, verwende absoluten Pfad
+(%1)</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="211"/>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="216"/>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="223"/>
+        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="102"/>
+        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="107"/>
+        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="114"/>
         <source>Select filename</source>
         <translation>Wähle Dateiname</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="228"/>
+        <location filename="../../src/QtExt_BrowseFilenameWidget.cpp" line="119"/>
         <source>Select directory</source>
         <translation>Wähle Verzeichnis</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation type="vanished">Formular</translation>
+    </message>
+    <message>
+        <source>...</source>
+        <translation type="vanished">...</translation>
+    </message>
+    <message>
+        <source>Use relative path to project directory</source>
+        <translation type="vanished">Relativen Pfad zum Projektverzeichnis verwenden</translation>
     </message>
 </context>
 <context>
@@ -363,7 +464,7 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
 <context>
     <name>QtExt::ComboBoxCountries</name>
     <message>
-        <location filename="../../src/QtExt_ComboBoxCountries.cpp" line="58"/>
+        <location filename="../../src/QtExt_ComboBoxCountries.cpp" line="57"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
@@ -386,16 +487,16 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
 <context>
     <name>QtExt::ConstructionGraphicsSceneBase</name>
     <message>
-        <location filename="../../src/QtExt_ConstructionGraphicsSceneBase.cpp" line="116"/>
+        <location filename="../../src/QtExt_ConstructionGraphicsSceneBase.cpp" line="123"/>
         <source>Layer widths in [%1]</source>
-        <translation type="unfinished"></translation>
+        <translation>Schichtbreiten in [%1]</translation>
     </message>
 </context>
 <context>
     <name>QtExt::ConstructionView</name>
     <message>
-        <location filename="../../src/QtExt_ConstructionView.cpp" line="259"/>
-        <location filename="../../src/QtExt_ConstructionView.cpp" line="261"/>
+        <location filename="../../src/QtExt_ConstructionView.cpp" line="270"/>
+        <location filename="../../src/QtExt_ConstructionView.cpp" line="272"/>
         <source>Construction Sketch</source>
         <translation>Konstruktionsskizze</translation>
     </message>
@@ -472,14 +573,24 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
         <translation>Verschiebe die ausgewählte Schicht nach rechts</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_ConstructionViewWidget.h" line="65"/>
-        <source>Outside</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../src/QtExt_ConstructionViewWidget.ui" line="110"/>
+        <source>layerColor</source>
+        <translation>Schichtfarbe</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_ConstructionViewWidget.h" line="66"/>
+        <location filename="../../src/QtExt_ConstructionViewWidget.ui" line="113"/>
+        <source>Changes the color of the selected layer</source>
+        <translation>Ändert die Farbe der ausgewählten Schicht</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ConstructionViewWidget.h" line="67"/>
+        <source>Outside</source>
+        <translation>Außen</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ConstructionViewWidget.h" line="68"/>
         <source>Inside</source>
-        <translation type="unfinished"></translation>
+        <translation>Innen</translation>
     </message>
 </context>
 <context>
@@ -488,6 +599,24 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
         <location filename="../../src/QtExt_CoordinateIndexEdit.ui" line="20"/>
         <source>Form</source>
         <translation>Form</translation>
+    </message>
+</context>
+<context>
+    <name>QtExt::DateTimeInputDialog</name>
+    <message>
+        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="14"/>
+        <source>Dialog</source>
+        <translation>Dialog</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="47"/>
+        <source>dd.MM.</source>
+        <translation>dd.MM.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_DateTimeInputDialog.ui" line="64"/>
+        <source>label</source>
+        <translation>label</translation>
     </message>
 </context>
 <context>
@@ -714,14 +843,27 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
     </message>
 </context>
 <context>
+    <name>QtExt::MsgBox</name>
+    <message>
+        <location filename="../../src/QtExt_MsgBox.ui" line="80"/>
+        <source>Message text</source>
+        <translation>Meldungstext</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_MsgBox.cpp" line="91"/>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+</context>
+<context>
     <name>QtExt::Report</name>
     <message>
-        <location filename="../../src/QtExt_Report.cpp" line="161"/>
+        <location filename="../../src/QtExt_Report.cpp" line="175"/>
         <source>Cannot print report.</source>
         <translation>Kann Report nicht drucken.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_Report.cpp" line="161"/>
+        <location filename="../../src/QtExt_Report.cpp" line="175"/>
         <source>Creating paint device failed.</source>
         <translation>Fehler beim Initialisieren des Druckers.</translation>
     </message>
@@ -731,92 +873,112 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="14"/>
         <source>Input Report 1D</source>
-        <translation type="unfinished"></translation>
+        <translation>Eingabebericht 1D</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="68"/>
         <source>General Appearance</source>
-        <translation type="unfinished"></translation>
+        <translation>Allgemeines Erscheinungsbild</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="74"/>
         <source>Header</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopfzeile</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="84"/>
         <source>Footer</source>
-        <translation type="unfinished"></translation>
+        <translation>Fußzeile</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="94"/>
         <source>Page numbers in footer</source>
-        <translation type="unfinished"></translation>
+        <translation>Seitenzahlen in der Fußzeile</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="101"/>
         <source>Font</source>
-        <translation type="unfinished"></translation>
+        <translation>Schriftart</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="137"/>
         <source>Print ...</source>
-        <translation type="unfinished"></translation>
+        <translation>Drucken ...</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="148"/>
         <source>Write pdf ...</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF schreiben ...</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="159"/>
         <source>Page Setup ...</source>
-        <translation type="unfinished"></translation>
+        <translation>Seite einrichten ...</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="170"/>
         <source>Zoom in in prieview</source>
-        <translation type="unfinished"></translation>
+        <translation>In Vorschau vergrößern</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="184"/>
         <source>Zoom out in preview</source>
-        <translation type="unfinished"></translation>
+        <translation>In Vorschau verkleinern</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="187"/>
         <source>Zoom out</source>
-        <translation type="unfinished"></translation>
+        <translation>Verkleinern</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="201"/>
         <source>Export current page to pdf file</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktuelle Seite als PDF exportieren</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="204"/>
         <source>Export page ...</source>
-        <translation type="unfinished"></translation>
+        <translation>Seite exportieren ...</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ReportPreview.ui" line="228"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_ReportPreview.cpp" line="80"/>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="91"/>
         <source>Fit Page in View</source>
-        <translation type="unfinished"></translation>
+        <translation>Seite in Ansicht einpassen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_ReportPreview.cpp" line="81"/>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="92"/>
         <source>Fit to Page Width</source>
-        <translation type="unfinished"></translation>
+        <translation>An Seitenbreite anpassen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_ReportPreview.cpp" line="82"/>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="93"/>
         <source>Custom Zoom</source>
-        <translation type="unfinished"></translation>
+        <translation>Benutzerdefinierter Zoom</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="381"/>
+        <source>Export PDF</source>
+        <translation>PDF exportieren</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="433"/>
+        <source>%1 export failed</source>
+        <translation>%1-Export fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="438"/>
+        <source>%1 export</source>
+        <translation>%1-Export</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ReportPreview.cpp" line="439"/>
+        <source>Export to file &apos;%1&apos; successful.</source>
+        <translation>Export in Datei &apos;%1&apos; erfolgreich.</translation>
     </message>
 </context>
 <context>
@@ -824,7 +986,15 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
     <message>
         <location filename="../../src/QtExt_ReportPreviewPageWidget.ui" line="14"/>
         <source>Form</source>
-        <translation type="unfinished"></translation>
+        <translation>Formular</translation>
+    </message>
+</context>
+<context>
+    <name>QtExt::ReportTitlePage</name>
+    <message>
+        <location filename="../../src/QtExt_ReportTitlePage.cpp" line="63"/>
+        <source>Date</source>
+        <translation>Datum</translation>
     </message>
 </context>
 <context>
@@ -909,9 +1079,38 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
 <context>
     <name>QtExt::ThumbnailHoverToSelect</name>
     <message>
-        <location filename="../../src/QtExt_ThumbnailHoverToSelect.cpp" line="101"/>
-        <source>[Edit item ...]</source>
-        <translation type="unfinished"></translation>
+        <location filename="../../src/QtExt_ThumbnailHoverToSelect.cpp" line="20"/>
+        <location filename="../../src/QtExt_ThumbnailHoverToSelect.h" line="33"/>
+        <source>No preview available.</source>
+        <translation>Keine Vorschau verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ThumbnailHoverToSelect.cpp" line="21"/>
+        <source>Click to edit!</source>
+        <translation>Zum Bearbeiten klicken!</translation>
+    </message>
+</context>
+<context>
+    <name>QtExt::ValidatingLineEdit</name>
+    <message>
+        <location filename="../../src/QtExt_ValidatingLineEdit.cpp" line="414"/>
+        <source>Please enter a whole number.</source>
+        <translation>Bitte eine ganze Zahl eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ValidatingLineEdit.cpp" line="414"/>
+        <source>Please enter a number.</source>
+        <translation>Bitte eine Zahl eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ValidatingLineEdit.cpp" line="423"/>
+        <source>value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <location filename="../../src/QtExt_ValidatingLineEdit.cpp" line="432"/>
+        <source>Valid range: %1</source>
+        <translation>Gültiger Bereich: %1</translation>
     </message>
 </context>
 <context>
@@ -919,17 +1118,17 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
     <message>
         <location filename="../../src/QtExt_ValidatingLineEditUnit.ui" line="20"/>
         <source>Form</source>
-        <translation type="unfinished"></translation>
+        <translation>Formular</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ValidatingLineEditUnit.ui" line="41"/>
         <source>TextLabel</source>
-        <translation type="unfinished"></translation>
+        <translation>TextLabel</translation>
     </message>
     <message>
         <location filename="../../src/QtExt_ValidatingLineEditUnit.cpp" line="14"/>
         <source>unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>unbekannt</translation>
     </message>
 </context>
 <context>
@@ -950,36 +1149,36 @@ Das Festplatten-Image wird nun eingebunden (eventuell müssen App-Downloads von 
 <context>
     <name>QtExt::WorkerThreadProgressDialog</name>
     <message>
-        <location filename="../../src/QtExt_WorkerThreadProgressDialog.cpp" line="78"/>
+        <location filename="../../src/QtExt_WorkerThreadProgressDialog.cpp" line="80"/>
         <source>Abort process?</source>
-        <translation type="unfinished"></translation>
+        <translation>Vorgang abbrechen?</translation>
     </message>
 </context>
 <context>
     <name>Settings</name>
     <message>
-        <location filename="../../src/QtExt_Settings.cpp" line="235"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="238"/>
         <source>Missing user preferences</source>
         <translation>Fehlende Nutzereinstellungen</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_Settings.cpp" line="235"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="238"/>
         <source>Please open the preferences dialog and specify a text editor first!</source>
         <translation>Bitte öffnen Sie die Programmeinstellungen und wählen zuerst einen Texteditor aus!</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_Settings.cpp" line="242"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="245"/>
         <source>Error starting external application</source>
         <translation>Fehler beim Starten der externen Anwendung</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_Settings.cpp" line="242"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="245"/>
         <source>Text editor &apos;%1&apos; could not be started.</source>
         <translation>Texteditor &apos;%1&apos; konnte nicht gestartet werden.</translation>
     </message>
     <message>
-        <location filename="../../src/QtExt_Settings.cpp" line="254"/>
-        <location filename="../../src/QtExt_Settings.cpp" line="267"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="257"/>
+        <location filename="../../src/QtExt_Settings.cpp" line="270"/>
         <source>Do not show this dialog again.</source>
         <translation>Diesen Dialog nicht noch einmal zeigen.</translation>
     </message>

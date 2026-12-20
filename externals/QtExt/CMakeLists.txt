@@ -5,30 +5,17 @@
 
 project( QtExt )
 
-# Qt5/Qt6 compatible include directories
-if(VICUS_QT_VERSION EQUAL 6)
-	include_directories(
-		${PROJECT_SOURCE_DIR}/src			# needed so that ui-generated header files find our own headers
-		${PROJECT_SOURCE_DIR}/../IBK/src
-		${Qt6Core_INCLUDE_DIRS}
-		${Qt6Gui_INCLUDE_DIRS}
-		${Qt6Widgets_INCLUDE_DIRS}
-		${Qt6PrintSupport_INCLUDE_DIRS}
-		${Qt6Network_INCLUDE_DIRS}
-		${Qt6Svg_INCLUDE_DIRS}
-	)
-else()
-	include_directories(
-		${PROJECT_SOURCE_DIR}/src			# needed so that ui-generated header files find our own headers
-		${PROJECT_SOURCE_DIR}/../IBK/src
-		${Qt5Core_INCLUDE_DIRS}
-		${Qt5Gui_INCLUDE_DIRS}
-		${Qt5Widgets_INCLUDE_DIRS}
-		${Qt5PrintSupport_INCLUDE_DIRS}
-		${Qt5Network_INCLUDE_DIRS}
-		${Qt5Svg_INCLUDE_DIRS}
-	)
-endif()
+# include directories
+include_directories(
+	${PROJECT_SOURCE_DIR}/src			# needed so that ui-generated header files find our own headers
+	${PROJECT_SOURCE_DIR}/../IBK/src
+	${Qt6Core_INCLUDE_DIRS}
+	${Qt6Gui_INCLUDE_DIRS}
+	${Qt6Widgets_INCLUDE_DIRS}
+	${Qt6PrintSupport_INCLUDE_DIRS}
+	${Qt6Network_INCLUDE_DIRS}
+	${Qt6Svg_INCLUDE_DIRS}
+)
 
 
 # collect a list of all source files

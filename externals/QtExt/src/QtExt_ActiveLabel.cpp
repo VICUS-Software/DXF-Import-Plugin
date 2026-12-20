@@ -91,12 +91,8 @@ void ActiveLabel::reset() {
 
 // *** PROTECTED FUNCTIONS ***
 
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-	void ActiveLabel::enterEvent(QEnterEvent * event)
-#else
-	void ActiveLabel::enterEvent(QEvent * event)
-#endif
-{
+
+void ActiveLabel::enterEvent(QEnterEvent * event) {
 	QPalette pal(palette());
 	pal.setColor(QPalette::WindowText, m_hoverColor);
 	setPalette(pal);
@@ -116,7 +112,9 @@ void ActiveLabel::mousePressEvent(QMouseEvent * event) {
 	}
 }
 
+
 // *** PRIVATE FUNCTIONS ***
+
 
 void ActiveLabel::initColors() {
 	m_hoverColor = Qt::white;

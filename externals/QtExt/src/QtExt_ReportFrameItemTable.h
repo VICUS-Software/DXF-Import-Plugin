@@ -36,15 +36,24 @@
 #ifndef QtExt_ReportFrameItemTableH
 #define QtExt_ReportFrameItemTableH
 
+#include "QtExt_global.h"
 #include "QtExt_ReportFrameItemBase.h"
 #include "QtExt_Table.h"
-#include "QtExt_global.h"
 
 namespace QtExt {
 
+/*! Report frame item rendering a QtExt::Table. */
 class QtExt_EXPORT ReportFrameItemTable : public QtExt::ReportFrameItemBase
 {
 public:
+	/*! Constructor.
+		\param table Table instance rendered by this item.
+		\param paintDevice Paint device used for geometry calculations.
+		\param width Available item width.
+		\param spaceAfter Space inserted after the item.
+		\param spaceBefore Space inserted before the item.
+		\param canPageBreakAfter If true a page break may follow this item.
+	*/
 	ReportFrameItemTable(Table* table, QPaintDevice* paintDevice, double width, double spaceAfter = 0, double spaceBefore = 0, bool canPageBreakAfter = false);
 
 	/*! Create a surrounding rect based on the current settings and the given paintDevice and width.
@@ -55,8 +64,15 @@ public:
 	/*! Draw the item with the given painter at the given position and set the position for the next item.*/
 	virtual void drawItem(QPainter* painter, QPointF& pos) override;
 
+	/*! Append semantic table payload for export.*/
+	virtual void appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const override;
+
+	/*! If set to true, the table will be horizontally centered within the available width. */
+	void setCentered(bool centered) { m_centered = centered; }
+
 private:
-	Table* m_table;
+	Table*	m_table;			///< Table instance rendered by this item.
+	bool	m_centered = false;	///< If true, the table is centered horizontally.
 };
 
 } // namespace QtExt

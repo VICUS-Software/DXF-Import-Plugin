@@ -36,16 +36,14 @@
 #include "QtExt_Directories.h"
 
 #include <QCoreApplication>
-#if QT_VERSION < 0x050000
-	#include <QDesktopServices>
-#else
-	#include <QStandardPaths>
-#endif
+#include <QStandardPaths>
 #include <QDir>
+#include <QLibraryInfo>
 #include <QSettings>
 
 #include <IBK_configuration.h>
 #include <IBK_messages.h>
+#include <IBK_Exception.h>
 
 namespace QtExt {
 
@@ -98,8 +96,12 @@ QString Directories::resourcesRootDir() {
 	// resources are expected in devdir/resources directory
 	// for shadow-builds, we expect the working directory to be <repo-root>/bin/debug
 #if defined(Q_OS_MAC)
-	// in development mode, we have the resources outside the bundle
-	return QFileInfo(installPath + "/../../../../" + devdir + "/resources").absoluteFilePath();
+	// in development mode, we have the resources outside the bundle;
+	// executable is in <repo-root>/bin/release/<appname>.app/Contents/MacOS
+	QFileInfo respath(installPath + "/../../../../../" + devdir + "/resources");
+	if (!respath.exists())
+		respath = QFileInfo(installPath + "/../../../../" + devdir + "/resources");
+	return respath.absoluteFilePath();
 #else
 	QFileInfo respath(installPath + "/../../" + devdir + "/resources");
 	if (!respath.exists())
@@ -152,7 +154,9 @@ QString Directories::translationsFilePath(const QString & langID) {
 
 QString Directories::qtTranslationsFilePath(const QString & langID) {
 #if defined(Q_OS_LINUX)
-	return QString("/usr/share/qt5/translations/qt_%1.qm").arg(langID);
+	// Qt6/flatpak: use Qt's own translations dir (/usr/translations in the KDE
+	// runtime sandbox) instead of the stale hardcoded /usr/share/qt5 path.
+	return QLibraryInfo::path(QLibraryInfo::TranslationsPath) + QString("/qt_%1.qm").arg(langID);
 #else
 	// in all other cases the qt_xx.qm files are located in the resources path
 	return resourcesRootDir() + QString("/translations/qt_%1.qm").arg(langID);
@@ -182,11 +186,7 @@ QString Directories::userExampleFileDir() {
 QString Directories::tmpDir() {
 #if defined(Q_OS_WIN)
 	// on Windows, we store user data unter %TMP%
-#if QT_VERSION < 0x050000
-	return QDesktopServices::storageLocation(QDesktopServices::TempLocation);
-#else // QT_VERSION < 0x050000
 	return QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-#endif // QT_VERSION < 0x050000
 #else
 	// on Unix/Mac OS we use global tmp dir
 	return "/tmp";
@@ -201,7 +201,7 @@ QString Directories::globalLogFile() {
 
 QString Directories::generateTempFileName() {
 
-	const char * const FUNC_ID = "[Directories::generateTempFileName]";
+	FUNCID(Directories::generateTempFileName);
 
 	QString tmpDirectory = tmpDir();
 
@@ -211,7 +211,7 @@ QString Directories::generateTempFileName() {
 		// generate file path
 		QString fpath = tmpDirectory + QString("/ibk_tmp%1").arg(i);
 		// check if file exists
-		if (QFileInfo(fpath).exists())
+		if (QFileInfo::exists(fpath))
 			continue; // next index
 		// check if file can be written into
 		if (!checkForWriteAccess(fpath)) {
@@ -237,7 +237,7 @@ QString Directories::generateTempFileName() {
 		// generate file path
 		QString fpath = tmpDirectory + QString("/ibk_tmp%1").arg(i);
 		// check if file exists
-		if (QFileInfo(fpath).exists())
+		if (QFileInfo::exists(fpath))
 			continue; // next index
 		// check if file can be written into
 		if (!checkForWriteAccess(fpath)) {
@@ -276,34 +276,6 @@ QString Directories::updateFilePath() {
 	// "version" will be replaced by new version number
 	return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
 #endif
-}
-
-
-// helper function to remove a complete directory hierarchie
-bool Directories::removeDirRecursively(const QString & directory) {
-	QDir dir(directory);
-
-	if (!dir.exists(directory))
-		return false;
-
-	// entryInfoList() filter options taken from John's Blog, http://http://john.nachtimwald.com, June 8th, 2010
-	QFileInfoList fInfoList = dir.entryInfoList(
-		QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs |
-		QDir::Files, QDir::DirsFirst);
-	foreach(QFileInfo fInfo, fInfoList) {
-		if (fInfo.isDir()) {
-			if (!removeDirRecursively(fInfo.absoluteFilePath()))
-				return false;
-		}
-		else {
-			if (!QFile::remove(fInfo.absoluteFilePath()))
-				return false;
-		}
-	}
-	if (!dir.rmdir(directory))
-		return false;
-
-	return true;
 }
 
 } // namespace QtExt

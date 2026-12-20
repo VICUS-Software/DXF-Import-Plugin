@@ -38,6 +38,7 @@
 
 #include <QSortFilterProxyModel>
 
+
 #include "QtExt_global.h"
 
 namespace QtExt {

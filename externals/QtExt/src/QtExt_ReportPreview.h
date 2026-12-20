@@ -37,12 +37,16 @@
 #define QtExt_ReportPreviewH
 
 #include <type_traits>
+#include <memory>
+#include <utility>
+#include <vector>
 
 #include <QDialog>
 #include <QMap>
+#include <QPixmap>
 
-#include "QtExt_ReportPreviewPageWidget.h"
 #include "QtExt_global.h"
+#include "QtExt_ReportPreviewPageWidget.h"
 
 class QPrintPreviewWidget;
 class QCheckBox;
@@ -51,11 +55,12 @@ class QPrinter;
 namespace QtExt {
 
 class Report;
+class ReportDocumentWriter;
 class ReportSettingsBase;
-class ReportData;
+struct ReportData;
 
 namespace Ui {
-	class ReportPreview; 
+	class ReportPreview;
 }
 
 class QtExt_EXPORT ReportPreview : public QDialog {
@@ -72,15 +77,23 @@ public:
 	~ReportPreview();
 
 	/*! Set basic properties.*/
-	void set(const QString& registrationMessage, const QString& applicationName, const QString& projectName);
+	void set(const QString& registrationMessage, const QString& applicationName, const QString& projectName,
+			 const QString& title = QString());
 
-	/*! Register checkbox.*/
+	/*! Logo shown in the report header. Without it the preview header stays empty, because
+		printReport() re-applies the header data on every repaint. */
+	void setLogo(const QPixmap& logo) { m_logo = logo; }
+
+	/*! Registers a checkbox controlling frame visibility.
+		\param checkBox Checkbox to register.
+		\param frameType Frame type identifier controlled by the checkbox.
+	*/
 	void registerCheckBox(QCheckBox* checkBox, int frameType);
 
 	/*! Add a new property page with including widget.*/
-	template<class PageWidget>
-	void addPage(const QString& name) {
-		PageWidget* widget = new PageWidget(this);
+	template<class PageWidget, typename... Args>
+	void addPage(const QString& name, Args&&... args) {
+		PageWidget* widget = new PageWidget(this, std::forward<Args>(args)...);
 		static_assert(std::is_base_of<ReportPreviewPageWidget, PageWidget>::value, "Widget is not based of ReportPreviewPageWidget");
 		ReportPreviewPageWidget* pageWidget = static_cast<ReportPreviewPageWidget*>(widget);
 		addPage(name, pageWidget);
@@ -151,7 +164,36 @@ protected:
 	Ui::ReportPreview *ui;
 
 private:
+	/*! Adds a page configuration widget to the toolbox.
+		\param name Localized page title.
+		\param widget Page widget instance.
+	*/
 	void addPage(const QString& name, ReportPreviewPageWidget* widget);
+
+	/*! Recomputes the minimum width of the configuration toolbox. */
+	void updateToolBoxWidth();
+
+	/*! Registers a semantic document exporter.
+		\param writer Ownership is transferred to ReportPreview.
+	*/
+	void registerDocumentWriter(ReportDocumentWriter * writer);
+
+	/*! Resolves the selected semantic exporter from dialog filter or file suffix.
+		\param selectedFilter Selected file dialog filter string.
+		\param filePath User-selected export file path.
+		\return Matching document writer or nullptr if none matches.
+	*/
+	const ReportDocumentWriter * semanticDocumentWriter(const QString & selectedFilter,
+														const QString & filePath) const;
+
+	/*! Adjusts the export path to the preferred extension of the writer.
+		\param filePath User-selected export file path.
+		\param selectedFilter Selected file dialog filter string.
+		\param writer Writer providing the preferred extension.
+		\return File path with normalized extension.
+	*/
+	QString adjustedExportFilePath(const QString & filePath, const QString & selectedFilter,
+								   const ReportDocumentWriter & writer) const;
 
 	/*! Fill font size combo with size list according given font.*/
 	void setFontSizes(QFont font);
@@ -186,9 +228,13 @@ private:
 
 	/*! Name of the curent project.*/
 	QString						m_projectName;
+	QPixmap						m_logo;
 
 	/*! Message for registration of calling application.*/
 	QString						m_registrationMessage;
+
+	/*! Registered semantic document exporters shown in the export dialog. */
+	std::vector<std::unique_ptr<ReportDocumentWriter>>	m_documentWriters;
 
 
 signals:
@@ -196,7 +242,7 @@ signals:
 		It is used by a progress bar in main form.*/
 	void progress(int);
 
-	/*" Can be sent in case the visibility of a frame is changed.*/
+	/*! Can be sent in case the visibility of a frame is changed.*/
 	void visibilityChanged(int frameType, bool visible);
 
 	friend class ReportPreviewPageWidget;

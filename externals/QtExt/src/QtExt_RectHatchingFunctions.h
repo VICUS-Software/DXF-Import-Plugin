@@ -50,7 +50,7 @@ void drawLinesObliqueLeftToRight(QPainter* painter, const QRectF& rect, qreal di
 
 void drawLinesObliqueRightToLeft(QPainter* painter, const QRectF& rect, qreal distance);
 
-void drawInsulationHatch(QPainter* painter, const QRectF& rect, qreal density);
+void drawInsulationHatch(QPainter* painter, const QRectF& rect, qreal density, bool forceVertical = false);
 
 } // namespace QtExt
 

@@ -35,6 +35,7 @@ DEPENDPATH = $${INCLUDEPATH}
 
 HEADERS += \
 	src/QtExt_ActiveLabel.h \
+	src/QtExt_AsciiDocReportWriter.h \
 	src/QtExt_AspectRatioBitmapLabel.h \
 	src/QtExt_AutoUpdateDialog.h \
 	src/QtExt_AutoUpdater.h \
@@ -64,13 +65,23 @@ HEADERS += \
 	src/QtExt_ExpandableWidget.h \
 	src/QtExt_FeatureWidget.h \
 	src/QtExt_FileSelectionWidget.h \
+	src/QtExt_FlexLayout.h \
 	src/QtExt_FileTreeSelector.h \
 	src/QtExt_FilterComboBox.h \
 	src/QtExt_FooterFrame.h \
 	src/QtExt_GraphicsRectItemWithHatch.h \
 	src/QtExt_GraphicsTextItemInRect.h \
 	src/QtExt_HeaderFrame.h \
+	src/QtExt_HtmlReportWriter.h \
 	src/QtExt_IconButton.h \
+	src/QtExt_MsgBox.h \
+	src/QtExt_OdtReportWriter.h \
+	src/QtExt_ReportDocumentWriter.h \
+	src/QtExt_SegmentedControl.h \
+	src/QtExt_SegmentedPages.h \
+	src/QtExt_SemanticReport.h \
+	src/QtExt_HeadingLabel.h \
+	src/QtExt_SmartLabel.h \
 	src/QtExt_LanguageHandler.h \
 	src/QtExt_LanguageStringEditWidget1.h \
 	src/QtExt_LanguageStringEditWidget3.h \
@@ -90,10 +101,14 @@ HEADERS += \
 	src/QtExt_PanelButton.h \
 	src/QtExt_ParameterEdit.h \
 	src/QtExt_PushButton.h \
-	src/QtExt_QuestionBoxIndividual.h \
 	src/QtExt_RectHatchingFunctions.h \
+	src/QtExt_PdfOutline.h \
 	src/QtExt_Report.h \
 	src/QtExt_ReportFrameBase.h \
+	src/QtExt_ReportFrameBlocks.h \
+	src/QtExt_ReportFrameItemBand.h \
+	src/QtExt_ReportFrameItemCover.h \
+	src/QtExt_ReportFrameItemFigure.h \
 	src/QtExt_ReportFrameItemBase.h \
 	src/QtExt_ReportFrameItemConstructionView.h \
 	src/QtExt_ReportFrameItemImage.h \
@@ -104,6 +119,13 @@ HEADERS += \
 	src/QtExt_ReportPreview.h \
 	src/QtExt_ReportPreviewPageWidget.h \
 	src/QtExt_ReportSettingsBase.h \
+	src/QtExt_ReportStyle.h \
+	src/QtExt_ReportTableOfContents.h \
+	src/QtExt_ReportTitlePage.h \
+	src/QtExt_ReportTableSpec.h \
+	src/QtExt_ReportCheckIcon.h \
+	src/QtExt_ReportFrameFlow.h \
+	src/QtExt_ReportGraphics.h \
 	src/QtExt_ReportUtilities.h \
 	src/QtExt_RichTextEditWidget.h \
 	src/QtExt_Settings.h \
@@ -114,6 +136,7 @@ HEADERS += \
 	src/QtExt_Style.h \
 	src/QtExt_Table.h \
 	src/QtExt_TableCell.h \
+	src/QtExt_TableCellIcon.h \
 	src/QtExt_TableWidget.h \
 	src/QtExt_TextEditorExtended.h \
 	src/QtExt_TextFrame.h \
@@ -122,6 +145,12 @@ HEADERS += \
 	src/QtExt_TextProperties.h \
 	src/QtExt_ThumbnailHoverToSelect.h \
 	src/QtExt_ToolBox.h \
+	src/QtExt_TooltipCheckBox.h \
+	src/QtExt_TooltipEventFilter.h \
+	src/QtExt_TooltipLabel.h \
+	src/QtExt_TooltipPopup.h \
+	src/QtExt_TooltipPopupController.h \
+	src/QtExt_TooltipRadioButton.h \
 	src/QtExt_TreeWidget.h \
 	src/QtExt_ValidatingInputBase.h \
 	src/QtExt_ValidatingLineEdit.h \
@@ -138,6 +167,7 @@ HEADERS += \
 
 SOURCES += \
 	src/QtExt_ActiveLabel.cpp \
+	src/QtExt_AsciiDocReportWriter.cpp \
 	src/QtExt_AspectRatioBitmapLabel.cpp \
 	src/QtExt_AutoUpdateDialog.cpp \
 	src/QtExt_AutoUpdater.cpp \
@@ -166,13 +196,21 @@ SOURCES += \
 	src/QtExt_ExpandableWidget.cpp \
 	src/QtExt_FeatureWidget.cpp \
 	src/QtExt_FileSelectionWidget.cpp \
+	src/QtExt_FlexLayout.cpp \
 	src/QtExt_FileTreeSelector.cpp \
 	src/QtExt_FilterComboBox.cpp \
 	src/QtExt_FooterFrame.cpp \
 	src/QtExt_GraphicsRectItemWithHatch.cpp \
 	src/QtExt_GraphicsTextItemInRect.cpp \
 	src/QtExt_HeaderFrame.cpp \
+	src/QtExt_HtmlReportWriter.cpp \
 	src/QtExt_IconButton.cpp \
+	src/QtExt_MsgBox.cpp \
+	src/QtExt_OdtReportWriter.cpp \
+	src/QtExt_SegmentedControl.cpp \
+	src/QtExt_SegmentedPages.cpp \
+	src/QtExt_HeadingLabel.cpp \
+	src/QtExt_SmartLabel.cpp \
 	src/QtExt_LanguageHandler.cpp \
 	src/QtExt_LanguageStringEditWidget1.cpp \
 	src/QtExt_LanguageStringEditWidget3.cpp \
@@ -188,10 +226,14 @@ SOURCES += \
 	src/QtExt_PanelButton.cpp \
 	src/QtExt_ParameterEdit.cpp \
 	src/QtExt_PushButton.cpp \
-	src/QtExt_QuestionBoxIndividual.cpp \
 	src/QtExt_RectHatchingFunctions.cpp \
+	src/QtExt_PdfOutline.cpp \
 	src/QtExt_Report.cpp \
 	src/QtExt_ReportFrameBase.cpp \
+	src/QtExt_ReportFrameBlocks.cpp \
+	src/QtExt_ReportFrameItemBand.cpp \
+	src/QtExt_ReportFrameItemCover.cpp \
+	src/QtExt_ReportFrameItemFigure.cpp \
 	src/QtExt_ReportFrameItemBase.cpp \
 	src/QtExt_ReportFrameItemConstructionView.cpp \
 	src/QtExt_ReportFrameItemImage.cpp \
@@ -202,6 +244,13 @@ SOURCES += \
 	src/QtExt_ReportPreview.cpp \
 	src/QtExt_ReportPreviewPageWidget.cpp \
 	src/QtExt_ReportSettingsBase.cpp \
+	src/QtExt_ReportStyle.cpp \
+	src/QtExt_ReportTableOfContents.cpp \
+	src/QtExt_ReportTitlePage.cpp \
+	src/QtExt_ReportTableSpec.cpp \
+	src/QtExt_ReportCheckIcon.cpp \
+	src/QtExt_ReportFrameFlow.cpp \
+	src/QtExt_ReportGraphics.cpp \
 	src/QtExt_ReportUtilities.cpp \
 	src/QtExt_RichTextEditWidget.cpp \
 	src/QtExt_Settings.cpp \
@@ -211,6 +260,7 @@ SOURCES += \
 	src/QtExt_Style.cpp \
 	src/QtExt_Table.cpp \
 	src/QtExt_TableCell.cpp \
+	src/QtExt_TableCellIcon.cpp \
 	src/QtExt_TableWidget.cpp \
 	src/QtExt_TextEditorExtended.cpp \
 	src/QtExt_TextFrame.cpp \
@@ -219,6 +269,11 @@ SOURCES += \
 	src/QtExt_TextProperties.cpp \
 	src/QtExt_ThumbnailHoverToSelect.cpp \
 	src/QtExt_ToolBox.cpp \
+	src/QtExt_TooltipCheckBox.cpp \
+	src/QtExt_TooltipEventFilter.cpp \
+	src/QtExt_TooltipLabel.cpp \
+	src/QtExt_TooltipPopupController.cpp \
+	src/QtExt_TooltipRadioButton.cpp \
 	src/QtExt_TreeWidget.cpp \
 	src/QtExt_ValidatingInputBase.cpp \
 	src/QtExt_ValidatingLineEdit.cpp \
@@ -232,15 +287,14 @@ SOURCES += \
 
 FORMS += \
 	src/QtExt_AutoUpdateDialog.ui \
-	src/QtExt_BrowseFilenameWidget.ui \
 	src/QtExt_ConstructionViewWidget.ui \
 	src/QtExt_CoordinateIndexEdit.ui \
 	src/QtExt_DateTimeInputDialog.ui \
-	src/QtExt_ExpandableWidget.ui \
 	src/QtExt_FileSelectionWidget.ui \
 	src/QtExt_LanguageStringEditWidget1.ui \
 	src/QtExt_LanguageStringEditWidget3.ui \
 	src/QtExt_MaterialDatabaseSelectionWidget.ui \
+	src/QtExt_MsgBox.ui \
 	src/QtExt_ReportPreview.ui \
 	src/QtExt_ReportPreviewPageWidget.ui \
 	src/QtExt_ValidatingLineEditUnit.ui

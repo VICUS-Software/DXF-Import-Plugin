@@ -78,10 +78,15 @@ void Settings::setDefaults() {
 
 	// determine text executable
 	m_textEditorExecutable.clear();
-#ifdef Q_OS_UNIX
+#ifdef Q_OS_LINUX
 	m_textEditorExecutable = "geany";
+	m_dontUseNativeDialogs = false; // Not needed anylonger with Qt 6; but keep option as fallback
+#elif defined(Q_OS_MAC)
+	m_textEditorExecutable = "TextEdit";
+	m_dontUseNativeDialogs = false;
 #elif defined(Q_OS_WIN)
 	QStringList textEditorInstallLocations;
+	m_dontUseNativeDialogs = false;
 	textEditorInstallLocations
 			<< "C:\\ProgramData\\chocolatey\\bin\\notepad++.exe"
 			<< "C:\\Users\\All Users\\chocolatey\\bin\\notepad++.exe"
@@ -98,8 +103,6 @@ void Settings::setDefaults() {
 #else
 	// OS x editor?
 #endif
-
-	m_dontUseNativeDialogs = true;
 
 	m_flags[NoSplashScreen] = false;
 }
@@ -123,7 +126,7 @@ void Settings::applyCommandLineArgs(const IBK::ArgParser & argParser) {
 		// On Windows, use codepage encoding instead of UTF8
 		m_initialProjectFile = QString::fromLatin1(str.c_str() );
 #else
-		m_initialProjectFile = QString::fromUtf8( str.c_str() );
+		m_initialProjectFile = QString::fromStdString( str );
 		// remove "file://" prefix
 		if (m_initialProjectFile.indexOf("file://") == 0)
 			m_initialProjectFile = m_initialProjectFile.mid(7);

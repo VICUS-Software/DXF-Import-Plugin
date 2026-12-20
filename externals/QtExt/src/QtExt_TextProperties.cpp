@@ -44,8 +44,10 @@
 namespace QtExt {
 
 TextProperties::TextProperties(const QString& fontFamily, int fontPointSize,
-							   QTextDocument* textDocument, QPaintDevice* paintDevice) :
-	m_normalFont(fontFamily, fontPointSize)
+							   QTextDocument* textDocument, QPaintDevice* paintDevice,
+							   HeightMeasurementMode heightMeasurementMode) :
+	m_normalFont(fontFamily, fontPointSize),
+	m_heightMeasurementMode(heightMeasurementMode)
 {
 	m_normalFont.setKerning(false);
 	update(textDocument, paintDevice);
@@ -59,56 +61,40 @@ void TextProperties::update(QTextDocument* textDocument, QPaintDevice* paintDevi
 		m_textDocument->documentLayout()->setPaintDevice(paintDevice);
 	m_textDocument->setDefaultFont(m_normalFont);
 
-	QString testString = QString::fromWCharArray(L"QWERTZUIOPÃASDFGHJKLÃÃYXCVBNM;:_qwertzuiopÃ¼asdfghjklÃ¶Ã¤yxcvbnm,.-");
+	const QString testString = QStringLiteral(
+		"QWERTZUIOP\u00dcASDFGHJKL\u00d6\u00c4YXCVBNM;:_"
+		"qwertzuiop\u00fcasdfghjkl\u00f6\u00e4yxcvbnm,.-"
+	);
 
-	m_textDocument->setHtml(testString);
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
+	auto assignTextSize = [&](const QString & htmlText, TextSizes & target) {
+		m_textDocument->setHtml(htmlText);
+		m_textDocument->idealWidth(); // forces creating of layout and text lines
 
-	QTextBlock block = m_textDocument->firstBlock();
-	QTextLayout* layout = block.layout();
-	m_textNormal.height = layout->lineAt(0).height();
-	m_textNormal.ascent = layout->lineAt(0).ascent();
-	m_textNormal.descent = layout->lineAt(0).descent();
+		const QTextBlock block = m_textDocument->firstBlock();
+		QTextLayout* layout = block.layout();
+		if (layout == nullptr || layout->lineCount() == 0) {
+			target.height = 0;
+			target.ascent = 0;
+			target.descent = 0;
+			return;
+		}
 
-	m_textDocument->setHtml(QString("<h1>%1</h1>").arg(testString));
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
-	block = m_textDocument->firstBlock();
-	layout = block.layout();
-	m_textH1.height = layout->lineAt(0).height();
-	m_textH1.ascent = layout->lineAt(0).ascent();
-	m_textH1.descent = layout->lineAt(0).descent();
+		const QTextLine firstLine = layout->lineAt(0);
+		target.ascent = firstLine.ascent();
+		target.descent = firstLine.descent();
 
-	m_textDocument->setHtml(QString("<h2>%1</h2>").arg(testString));
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
-	block = m_textDocument->firstBlock();
-	layout = block.layout();
-	m_textH2.height = layout->lineAt(0).height();
-	m_textH2.ascent = layout->lineAt(0).ascent();
-	m_textH2.descent = layout->lineAt(0).descent();
+		if (m_heightMeasurementMode == HMM_BlockBoundingRect)
+			target.height = m_textDocument->documentLayout()->blockBoundingRect(block).height();
+		else
+			target.height = firstLine.height();
+	};
 
-	m_textDocument->setHtml(QString("<h3>%1</h3>").arg(testString));
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
-	block = m_textDocument->firstBlock();
-	layout = block.layout();
-	m_textH3.height = layout->lineAt(0).height();
-	m_textH3.ascent = layout->lineAt(0).ascent();
-	m_textH3.descent = layout->lineAt(0).descent();
-
-	m_textDocument->setHtml(QString("<h4>%1</h4>").arg(testString));
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
-	block = m_textDocument->firstBlock();
-	layout = block.layout();
-	m_textH4.height = layout->lineAt(0).height();
-	m_textH4.ascent = layout->lineAt(0).ascent();
-	m_textH4.descent = layout->lineAt(0).descent();
-
-	m_textDocument->setHtml(QString("<small>%1</small>").arg(testString));
-	m_textDocument->idealWidth();		// forces creating of layout and text lines
-	block = m_textDocument->firstBlock();
-	layout = block.layout();
-	m_textSmall.height = layout->lineAt(0).height();
-	m_textSmall.ascent = layout->lineAt(0).ascent();
-	m_textSmall.descent = layout->lineAt(0).descent();
+	assignTextSize(testString, m_textNormal);
+	assignTextSize(QString("<h1>%1</h1>").arg(testString), m_textH1);
+	assignTextSize(QString("<h2>%1</h2>").arg(testString), m_textH2);
+	assignTextSize(QString("<h3>%1</h3>").arg(testString), m_textH3);
+	assignTextSize(QString("<h4>%1</h4>").arg(testString), m_textH4);
+	assignTextSize(QString("<small>%1</small>").arg(testString), m_textSmall);
 }
 
 } // namespace QtExt {

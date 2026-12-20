@@ -205,6 +205,9 @@ public:
 	/*! Remove a existing area marker.*/
 	void removeAreaMarker();
 
+	/*! If true, boundary labels are drawn vertically (rotated 90°). */
+	bool					m_verticalBoundaryLabels = false;
+
 signals:
 
 public slots:
@@ -268,6 +271,8 @@ protected:
 
 	/*! Font to be used for dimensions in the construction.*/
 	QFont				m_tickFont;
+	/*! Font to be used for the dimension labels (on screen larger than m_tickFont, so the dimensions are easy to read).*/
+	QFont				m_dimensionFont;
 	/*! Font to be used for axis titles in the diagram.*/
 	QFont				m_axisTitleFont;
 
@@ -276,34 +281,41 @@ protected:
 	QFont				m_axisTitleFontScreen;
 	QFont				m_axisTitleFontPrinter;
 
-	/*! Boundaries for the chart in pixel.*/
+	/*! Boundaries for the sketch in pixel.*/
 	QRectF				m_frame;
 	/*! Boundaries for the wall in pixel.*/
-	QRectF				m_innerFrame;
+//	QRectF				m_innerFrame;
 	/*! coordinates for layers in pixel.
 		Its x coordinates for horizontal and y coordinates for vertical constructions
 	*/
-	std::vector<double>	m_pos;
+	std::vector<double>	m_layerBoundaryPositionsPixel;
 
 	/*! Thickness of air layer in pixel.*/
-	int					m_airLayer;
+	int					m_airLayerThicknessPixel;
 
 	/*! Size of the construction in [m].*/
-	double				m_constructionSize;
+	double				m_constructionSizeMeter;
 
 	/*! Text height for the given resolution and fontsize 10.*/
 	double				m_textHeight10;
 	/*! Text width of a 'T' for the given resolution and fontsize 10.*/
 	double				m_textWidthT10;
-	/*! True if chart is drawn on screen, false if chart is printed
+	/*! Distance between label and line for dimensioning lines.
+	 *  Also used as length for end marker of dimensioning lines.*/
+	double				m_distanceLineLabel;
+	/*! True if chart is drawn on screen, false if chart is printed, drawn at widget
 		or exported as picture.
 	*/
 	bool				m_onScreen;
 	/*! The resolution of the chart on a printer or exported image in pixel/mm.
 		This is used to calculate the various distances and lengths.
 	*/
-	double				m_res;
-	QPaintDevice*		m_device;					///< Paintdevice.
+	double				m_resolution;
+	/*! Ration for transforming real length in m into pixel for drawing.*/
+	double				m_ratioPixelPerMeter = 1.0;
+	/*! Used paint device. Must be set from outside.*/
+	QPaintDevice*		m_device;
+
 	QColor				m_backgroundColor;
 
 	// Pens
@@ -317,7 +329,7 @@ protected:
 	bool					m_visibleBoundaryLabels;
 	int						m_markedLayer;
 	bool					m_externalChange;
-	DistanceUnit			m_distanceUnit = DU_mm;
+	DistanceUnit			m_distanceUnit = DU_cm;
 };
 
 void setAlignment(QTextDocument* doc, Qt::Alignment align);

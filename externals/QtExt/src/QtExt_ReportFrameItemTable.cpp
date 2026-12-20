@@ -48,12 +48,34 @@ void ReportFrameItemTable::setCurrentRect() {
 }
 
 void ReportFrameItemTable::drawItem(QPainter* painter, QPointF& pos) {
+	if (m_centered) {
+		QSizeF tableSize = m_table->tableSize();
+		double offset = (m_width - tableSize.width()) / 2.0;
+		if (offset > 0) {
+			QPointF centeredPos(pos.x() + offset, pos.y());
+			m_table->drawTable(painter, centeredPos);
+			return;
+		}
+	}
 	m_table->drawTable(painter, pos);
+}
+
+void ReportFrameItemTable::appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const {
+	SemanticBlock block;
+	block.m_type = SemanticBlockType::Table;
+	block.m_subType = QStringLiteral("ReportFrameItemTable");
+	if(m_table != nullptr) {
+		// Ensure table geometry is up-to-date so export includes actual row/column sizes.
+		auto * table = const_cast<Table*>(m_table);
+		table->tableRect(m_paintDevice, m_width);
+		block.m_table = m_table->exportModel();
+	}
+	blocks.push_back(block);
 }
 
 //ReportFrameItemBase* ReportFrameItemTable::clone() const {
 //	ReportFrameItemTable* res = new ReportFrameItemTable(*this);
 //	return res;
-//}
+//} 
 
 } // namespace QtExt

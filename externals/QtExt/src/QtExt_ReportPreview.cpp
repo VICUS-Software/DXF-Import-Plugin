@@ -6,18 +6,38 @@
 #include <QPrintDialog>
 #include <QPageSetupDialog>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QDebug>
-#include <QScreen>
+#include <QMessageBox>
+#include <QRegularExpression>
 #include <QMetaMethod>
 
 #include <IBK_messages.h>
+#include <IBK_Exception.h>
 #include <IBK_Path.h>
 
 #include "QtExt_Report.h"
+#include "QtExt_AsciiDocReportWriter.h"
+#include "QtExt_HtmlReportWriter.h"
+#include "QtExt_OdtReportWriter.h"
+#include "QtExt_ReportDocumentWriter.h"
 #include "QtExt_ReportSettingsBase.h"
+#include "QtExt_Style.h"
 
 namespace QtExt {
+
+namespace {
+
+QString extensionFromFilter(const QString & selectedFilter) {
+	static const QRegularExpression extensionRegExp("\\*\\.([A-Za-z0-9]+)");
+	QRegularExpressionMatch match = extensionRegExp.match(selectedFilter);
+	if(match.hasMatch())
+		return match.captured(1);
+	return QString();
+}
+
+}
 
 
 ReportPreview::ReportPreview(QtExt::Report* report, QtExt::ReportData* data, QWidget *parent) :
@@ -39,15 +59,7 @@ ReportPreview::ReportPreview(QtExt::Report* report, QtExt::ReportData* data, QWi
 	ui->setupUi(this);
 
 
-	// set size to 3/4 of screen size
-#if QT_VERSION >= 0x050a00
-	QScreen* screen = QApplication::screenAt(QPoint(0,0));
-#else
-	QList<QScreen *> screens = QApplication::screens();
-	QScreen* screen = screens.empty() ? nullptr : screens.front();
-#endif
-	QRect rect = screen->geometry();
-	resize(rect.size()*0.8);
+	Style::resizeToScreen(this, 0.8, 0.8);
 
 	try {
 		// This is the printer used for the preview widget and the printer.
@@ -95,12 +107,7 @@ ReportPreview::ReportPreview(QtExt::Report* report, QtExt::ReportData* data, QWi
 
 
 	// calculate the width of the dialog part
-	int widthBlub = rect.width() * 0.1;
-	for ( auto it = m_activatedFrames.begin(); it != m_activatedFrames.end(); ++it ) {
-		QCheckBox* box = it.key();
-		widthBlub = std::max(widthBlub, box->width());
-	}
-	ui->toolBox->setFixedWidth(widthBlub);
+	updateToolBoxWidth();
 
 	ui->checkBoxFooter->setVisible(false);
 	ui->checkBoxFooter->setChecked(true);
@@ -119,6 +126,10 @@ ReportPreview::ReportPreview(QtExt::Report* report, QtExt::ReportData* data, QWi
 	m_previewWidget->setZoomMode(QPrintPreviewWidget::FitInView);
 	m_previewWidget->blockSignals(false);
 
+	registerDocumentWriter(new AsciiDocReportWriter);
+	registerDocumentWriter(new HtmlReportWriter);
+	registerDocumentWriter(new OdtReportWriter);
+
 	// connect the printing signal
 	connect( m_previewWidget, SIGNAL(paintRequested(QPrinter*)), this, SLOT(printReport(QPrinter*)));
 
@@ -130,12 +141,13 @@ ReportPreview::~ReportPreview() {
 	delete m_printer;
 }
 
-void ReportPreview::set(const QString& registrationMessage, const QString& applicationName, const QString& projectName) {
+void ReportPreview::set(const QString& registrationMessage, const QString& applicationName, const QString& projectName, const QString& title) {
 
 	m_registrationMessage = registrationMessage;
 	m_applicationName = applicationName;
 	m_projectName = projectName;
-
+	if (!title.isEmpty())
+		setWindowTitle(title);
 }
 
 void ReportPreview::registerCheckBox(QCheckBox* checkBox, int frameType) {
@@ -185,7 +197,7 @@ void ReportPreview::on_pushButtonPrint_clicked() {
 
 
 void ReportPreview::printReport(QPrinter * printer) {
-	const char * const FUNC_ID = "[ReportPreview::printReport]";
+	FUNCID(ReportPreview::printReport);
 
 	if( !m_updateNecessary)
 		return;
@@ -193,8 +205,7 @@ void ReportPreview::printReport(QPrinter * printer) {
 	try {
 		m_updateNecessary = false;
 
-		QPixmap userLogo;
-		m_report->setHeaderFooterData(m_registrationMessage, m_projectName, "", userLogo);
+		m_report->setHeaderFooterData(m_registrationMessage, m_projectName, m_applicationName, m_logo);
 		m_report->set(m_data);
 
 		m_report->print(printer, m_reportSettings->m_defaultFont);
@@ -229,6 +240,71 @@ void ReportPreview::addPage(const QString& name, ReportPreviewPageWidget* widget
 	connect(widget, &ReportPreviewPageWidget::visibilityChanged, this, &ReportPreview::onVisibilityChanged);
 	connect(widget, &ReportPreviewPageWidget::reportSettingsChanged, this, &ReportPreview::onReportSettingsChanged);
 	widget->setSettings(m_reportSettings);
+	updateToolBoxWidth();
+}
+
+void ReportPreview::updateToolBoxWidth() {
+	int targetWidth = ui->toolBox->minimumSizeHint().width();
+	for (auto it = m_activatedFrames.constBegin(); it != m_activatedFrames.constEnd(); ++it) {
+		QCheckBox* box = it.key();
+		if (box != nullptr)
+			targetWidth = std::max(targetWidth, box->sizeHint().width());
+	}
+	for (int i = 0; i < ui->toolBox->count(); ++i) {
+		QWidget * pageWidget = ui->toolBox->widget(i);
+		if (pageWidget != nullptr)
+			targetWidth = std::max(targetWidth, pageWidget->minimumSizeHint().width());
+	}
+	// Keep a little margin to avoid clipped labels on style/font differences.
+	targetWidth += 18;
+	// Guard against oversized page hints from nested widgets/spacers.
+	const int maxReasonableWidth = std::max(360, width() / 3);
+	targetWidth = std::min(targetWidth, maxReasonableWidth);
+	ui->toolBox->setMinimumWidth(targetWidth);
+}
+
+void ReportPreview::registerDocumentWriter(ReportDocumentWriter * writer) {
+	Q_ASSERT(writer != nullptr);
+	m_documentWriters.emplace_back(writer);
+}
+
+const ReportDocumentWriter * ReportPreview::semanticDocumentWriter(const QString & selectedFilter,
+																   const QString & filePath) const {
+	for(const auto & writer : m_documentWriters) {
+		if(writer->fileFilter() == selectedFilter)
+			return writer.get();
+	}
+
+	const QString filterExtension = extensionFromFilter(selectedFilter);
+	if(!filterExtension.isEmpty()) {
+		for(const auto & writer : m_documentWriters) {
+			for(const QString & extension : writer->fileExtensions()) {
+				if(filterExtension.compare(extension, Qt::CaseInsensitive) == 0)
+					return writer.get();
+			}
+		}
+	}
+
+	const QString suffix = QFileInfo(filePath).suffix();
+	for(const auto & writer : m_documentWriters) {
+		for(const QString & extension : writer->fileExtensions()) {
+			if(suffix.compare(extension, Qt::CaseInsensitive) == 0)
+				return writer.get();
+		}
+	}
+	return nullptr;
+}
+
+QString ReportPreview::adjustedExportFilePath(const QString & filePath, const QString & selectedFilter,
+											  const ReportDocumentWriter & writer) const {
+	if(!QFileInfo(filePath).suffix().isEmpty())
+		return filePath;
+
+	QString extension = extensionFromFilter(selectedFilter);
+	if(extension.isEmpty())
+		extension = writer.fileExtensions().front();
+
+	return filePath + "." + extension;
 }
 
 void ReportPreview::showEvent(QShowEvent *) {
@@ -243,6 +319,7 @@ void ReportPreview::showEvent(QShowEvent *) {
 	}
 
 	ui->checkBoxPageNumbers->setChecked( m_reportSettings->m_showPageNumbers );
+	updateToolBoxWidth();
 
 	m_updateNecessary = true;
 	updatePreview();
@@ -300,7 +377,16 @@ void ReportPreview::on_pushButtonPageSetup_clicked() {
 }
 
 void ReportPreview::on_pushButtonWritePdf_clicked() {
-	QString fileName = QFileDialog::getSaveFileName((QWidget* )0, "Export PDF", QString(), "*.pdf");
+	QString fileName = QFileDialog::getSaveFileName(this,
+			tr("Export PDF"),
+			QString(),
+			"*.pdf",
+			nullptr,
+#ifdef Q_OS_LINUX
+			QFileDialog::DontUseNativeDialog);
+#else
+			QFileDialog::Options());
+#endif
 	if (QFileInfo(fileName).suffix().isEmpty()) {
 		fileName.append(".pdf");
 	}
@@ -318,27 +404,54 @@ void ReportPreview::on_pushButtonWritePdf_clicked() {
 
 void ReportPreview::on_pushButtonExportPage_clicked() {
 	QFileDialog exportDialog(this, "Export file", "./");
+#ifdef Q_OS_LINUX
+	exportDialog.setOption(QFileDialog::DontUseNativeDialog, true);
+#endif
 	QStringList filters;
 	filters << "Pdf file (*.pdf)";
+	for(const auto & writer : m_documentWriters)
+		filters << writer->fileFilter();
 	exportDialog.setNameFilters(filters);
-	exportDialog.setDefaultSuffix("pdf");
-	exportDialog.setDirectory("./*.pdf");
+	exportDialog.setDirectory("./");
 	exportDialog.exec();
+	const QString selectedFilter = exportDialog.selectedNameFilter();
 	QStringList files = exportDialog.selectedFiles();
+	if(files.isEmpty())
+		return;
 
 	QString newPath = files[0];
 
 	if (newPath.isEmpty())
 		 return;
 
+	const ReportDocumentWriter * writer = semanticDocumentWriter(selectedFilter, newPath);
+	if(writer != nullptr) {
+		newPath = adjustedExportFilePath(newPath, selectedFilter, *writer);
+		SemanticDocument doc = m_report->semanticDocument(m_printer, m_reportSettings->m_defaultFont);
+		QString err;
+		if(!writer->write(doc, newPath, &err)) {
+			QMessageBox::critical(this, tr("%1 export failed").arg(writer->displayName()), err);
+		}
+		else {
+			QMessageBox::information(
+				this,
+				tr("%1 export").arg(writer->displayName()),
+				tr("Export to file '%1' successful.").arg(newPath));
+		}
+		return;
+	}
+
 	QPrinter printer(QPrinter::HighResolution);
 	printer.setOutputFormat(QPrinter::PdfFormat);
 	printer.setPageSize(QPageSize(QPageSize::A4));
 	printer.setPageMargins(QMarginsF(20, 20, 20, 20), QPageLayout::Millimeter);
 
-	IBK::Path tempPath(newPath.toStdString());
-	tempPath.withoutExtension().addExtension("pdf");
-	newPath = QString::fromStdString(tempPath.str());
+	if(QFileInfo(newPath).suffix().isEmpty()) {
+		QString extension = extensionFromFilter(selectedFilter);
+		if(extension.isEmpty())
+			extension = QStringLiteral("pdf");
+		newPath += "." + extension;
+	}
 	printer.setOutputFileName(newPath);
 
 	m_updateNecessary = true;

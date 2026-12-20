@@ -34,16 +34,12 @@
 */
 
 #include "QtExt_BrowseFilenameWidget.h"
-#include "ui_QtExt_BrowseFilenameWidget.h"
 
-#include <QDebug>
-#include <QFileDialog>
-#include <QFileInfo>
-#include <QHBoxLayout>
 #include <QLineEdit>
-#include <QMessageBox>
-#include <QRadioButton>
 #include <QToolButton>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QFileInfo>
 
 #include <IBK_Path.h>
 
@@ -51,200 +47,83 @@ namespace QtExt {
 
 BrowseFilenameWidget::BrowseFilenameWidget(QWidget *parent) :
 	QWidget(parent),
-	m_ui(new Ui::BrowseFilenameWidget),
 	m_filenameMode(true),
 	m_fileMustExist(true)
 {
-	m_ui->setupUi(this);
+	m_lineEdit = new QLineEdit(this);
+	m_toolBtn = new QToolButton(this);
+	m_toolBtn->setText("...");
+	QHBoxLayout * lay = new QHBoxLayout;
+	lay->addWidget(m_lineEdit);
+	lay->addWidget(m_toolBtn);
+	setLayout(lay);
+	lay->setContentsMargins(0,0,0,0);
 
-	connect(m_ui->toolButtonSetFile, &QToolButton::clicked, this, &QtExt::BrowseFilenameWidget::onToolBtnClicked);
-	connect(m_ui->checkBoxRelative, &QCheckBox::toggled, this, &QtExt::BrowseFilenameWidget::onAbsToggled);
-
-	// Hides rel/abs switching
-	updateUi();
+	connect(m_toolBtn, SIGNAL(clicked()), this, SLOT(onToolBtnClicked()));
+	connect(m_lineEdit, SIGNAL(editingFinished()), this, SIGNAL(editingFinished()));
+	connect(m_lineEdit, SIGNAL(returnPressed()), this, SIGNAL(returnPressed()));
 }
 
 
-void BrowseFilenameWidget::setup(const QString &filename, bool filenameMode, bool fileMustExist, const QString & filter,
-								 bool dontUseNativeFilenameDialog, QString labelText, bool relAbsSwitching, const std::map<std::string, IBK::Path> *placeholders) {
+void BrowseFilenameWidget::setup(const QString &filename, bool filenameMode, bool fileMustExist, const QString & filter, bool dontUseNativeFilenameDialog) {
 	m_filenameMode = filenameMode;
 	m_fileMustExist = fileMustExist;
 	m_filter = filter;
-	m_ui->lineEditFilename->setText(filename);
+	m_lineEdit->setText(filename);
 	m_dontUseNativeFilenameDialog = dontUseNativeFilenameDialog;
-	m_ui->widgetLabel->setVisible(!labelText.isEmpty());
-	m_ui->label->setText(labelText);
-
-	m_relAbsSwitchingEnabled = relAbsSwitching;
-	if (placeholders != nullptr)
-		m_placeholders = *placeholders;
-
-	setMinimumHeight(sizeHint().height());
-
-	updateUi();
 }
 
 
 void BrowseFilenameWidget::setReadOnly(bool readOnly) {
-	m_ui->toolButtonSetFile->setEnabled(!readOnly);
-	m_ui->lineEditFilename->setReadOnly(readOnly);
-	m_ui->checkBoxRelative->setEnabled(!readOnly);
+	m_toolBtn->setEnabled(!readOnly);
+	m_lineEdit->setReadOnly(readOnly);
 }
 
 
 void BrowseFilenameWidget::setFilename(const QString & filename) {
 	// replace potentially existing relative path paths
 	// but that does not mean we always want an absolute path!!!
-	m_filename = filename;
-	m_absMode = !IBK::Path(m_filename.toStdString()).hasPlaceholder();
-	updateUi();
+	IBK::Path f(filename.toStdString());
+	f.removeRelativeParts();
+	m_lineEdit->setText(QString::fromStdString(f.str()));
 }
 
 
-QString BrowseFilenameWidget::filename(bool abs) const {
-	IBK::Path file(m_filename.toStdString());
-	if (abs) {
-		file = file.withReplacedPlaceholders(m_placeholders);
-		file = file.absolutePath();
-	}
-	QString f = QString::fromStdString(file.str());
-	return f;
-}
-
-QLineEdit *BrowseFilenameWidget::lineEdit() {
-	return m_ui->lineEditFilename;
-}
-
-
-QToolButton *BrowseFilenameWidget::toolBtn() {
-	return m_ui->toolButtonSetFile;
-}
-
-
-void BrowseFilenameWidget::onAbsToggled(bool rel) {
-	m_absMode = !rel;
-	updateUi();
-	emit editingFinished();
-}
-
-
-void BrowseFilenameWidget::updateUi() {
-
-	// check if we can create a relative path
-	IBK::Path file(m_filename.toStdString());
-	std::string errStr;
-	bool canCreateRelPath = false;
-	if (m_placeholders.count("Project Directory") > 0)
-	{
-		if (file.hasPlaceholder())
-			file = file.withReplacedPlaceholders(m_placeholders);
-
-		canCreateRelPath = file.canCreateRelativePath(m_placeholders.at("Project Directory"), errStr);
-	}
-
-	// only enable checkbox in this case
-	m_ui->widgetRelative->setVisible(m_relAbsSwitchingEnabled);
-	m_ui->checkBoxRelative->setEnabled(canCreateRelPath);
-
-	// if empty, clear and return here
-	if (m_filename.isEmpty()) {
-		m_ui->lineEditFilename->blockSignals(true);
-		m_ui->lineEditFilename->setText("");
-		m_ui->lineEditFilename->blockSignals(false);
-		return;
-	}
-
-	try {
-		// Only do the complex testing, if we are in rel/abs mode
-		if (m_relAbsSwitchingEnabled) {
-			if (m_placeholders.empty() ||
-					m_placeholders.find("Project Directory") == m_placeholders.end()) {
-				m_ui->checkBoxRelative->setEnabled(false);
-				qCritical() << "Cannot enable relative/absolute path switching.";
-			}
-			else if (m_absMode) { // Absolute mode
-				if (file.hasPlaceholder())
-					file = file.withReplacedPlaceholders(m_placeholders);
-				m_filename = QString::fromStdString(file.absolutePath().str());
-			}
-			else if (canCreateRelPath) { // Relative Mode
-				if (file.hasPlaceholder())
-					file = file.withReplacedPlaceholders(m_placeholders);
-
-				file = file.relativePath(m_placeholders.at("Project Directory"));
-				m_filename = QString::fromStdString("${Project Directory}/" + file.str());
-			}
-		}
-	} catch (IBK::Exception &ex) {
-		QMessageBox::critical(this, tr("Error with relative path"),
-							  tr("Could not switch to relative path and taking absolute path\n(%1)").arg(ex.what()));
-		m_absMode = true;
-	}
-
-	m_ui->checkBoxRelative->blockSignals(true);
-	m_ui->checkBoxRelative->setChecked(!m_absMode);
-	m_ui->checkBoxRelative->blockSignals(false);
-
-	m_ui->lineEditFilename->blockSignals(true);
-	m_ui->lineEditFilename->setText(m_filename);
-	m_ui->lineEditFilename->blockSignals(false);
-
-	sizeHint();
-}
-
-QSize BrowseFilenameWidget::sizeHint() const {
-	QSize s = QWidget::sizeHint();
-	if (m_relAbsSwitchingEnabled)
-		s.setHeight(50); // ToDo Stephan: Check if this is a good workaround!
-	return s;
-}
-
-
-void BrowseFilenameWidget::onPlaceHoldersUpdated(const std::map< std::string, IBK::Path > &placeholders) {
-	m_placeholders = placeholders;
-	updateUi();
+QString BrowseFilenameWidget::filename() const {
+	return m_lineEdit->text().trimmed();
 }
 
 
 void BrowseFilenameWidget::onToolBtnClicked() {
-	QString newFileName;
+	QString fn;
 	blockSignals(true);
-
-	// get current filename and remove possible "?x" part
-	QString currentFileName = filename();
-	int pos = currentFileName.lastIndexOf('?');
-	if (pos != -1) {
-		currentFileName = currentFileName.left(pos);
-	}
-
 	if (m_filenameMode) {
 		if (m_fileMustExist) {
-			newFileName = QFileDialog::getOpenFileName(nullptr, tr("Select filename"), currentFileName, m_filter, nullptr,
+			fn = QFileDialog::getOpenFileName(nullptr, tr("Select filename"), filename(), m_filter, nullptr,
 											  m_dontUseNativeFilenameDialog ? QFileDialog::DontUseNativeDialog : QFileDialog::Options()
-																			  );
+					);
 		}
 		else {
-			newFileName = QFileDialog::getSaveFileName(this, tr("Select filename"), currentFileName, m_filter, nullptr,
+			fn = QFileDialog::getSaveFileName(this, tr("Select filename"), filename(), m_filter, nullptr,
 											  m_dontUseNativeFilenameDialog ? QFileDialog::DontUseNativeDialog : QFileDialog::Options()
-																			  );
+					);
 		}
 	}
 	else {
 		if (m_fileMustExist) {
-			newFileName = QFileDialog::getExistingDirectory(this, tr("Select filename"), currentFileName,
+			fn = QFileDialog::getExistingDirectory(this, tr("Select filename"), filename(),
 												   m_dontUseNativeFilenameDialog ? QFileDialog::DontUseNativeDialog : QFileDialog::Options()
-																				   );
+					);
 		}
 		else {
-			newFileName = QFileDialog::getSaveFileName(this, tr("Select directory"), currentFileName, QString(), nullptr,
+			fn = QFileDialog::getSaveFileName(this, tr("Select directory"), filename(), QString(), nullptr,
 											  m_dontUseNativeFilenameDialog ? QFileDialog::DontUseNativeDialog : QFileDialog::Options()
-																			  );
+					);
 		}
 	}
 	blockSignals(false);
-	if (!newFileName.isEmpty()) {
-		m_filename = newFileName;
-		updateUi();
+	if (!fn.isEmpty()) {
+		m_lineEdit->setText(fn);
 		emit editingFinished();
 	}
 }

@@ -141,7 +141,7 @@ public:
 	TextFrameInfo sizeForMaximumWidth(qreal maxWidth, bool adaptive);
 
 	/*! Returns true if no information exists.*/
-	bool empty() const { return !m_infoVect.empty(); }
+	bool empty() const { return m_infoVect.empty(); }
 
 	static int m_pixelStep;
 

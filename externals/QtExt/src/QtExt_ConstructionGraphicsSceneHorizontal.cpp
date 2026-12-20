@@ -56,9 +56,7 @@ namespace QtExt {
 
 
 ConstructionGraphicsSceneHorizontal::ConstructionGraphicsSceneHorizontal(bool onScreen, QPaintDevice *device, QObject* parent) :
-	ConstructionGraphicsSceneBase(onScreen, device, parent),
-	m_xiLeft(0),
-	m_xiRight(0)
+	ConstructionGraphicsSceneBase(onScreen, device, parent)
 {
 }
 
@@ -70,15 +68,12 @@ void ConstructionGraphicsSceneHorizontal::calculatePositions() {
 	// get axis text geometry
 	int leftAxisMargins = m_textHeight10;
 	int rightAxisMargins = m_textHeight10;
-	int top = m_frame.top() + 5;
-	int bottom = m_frame.height() - 15;
-
-	int frameTop = m_frame.top();
-	int frameBottom = m_frame.bottom();
+	m_constructionTopPixel = m_frame.top() + 5;
+	m_constructionBottomPixel = m_frame.height() - 15;
 
 	if (!m_onScreen) {
-		top = static_cast<int>(frameTop + 5 * m_res);
-		bottom = static_cast<int>(frameBottom - 5 * m_res);
+		m_constructionTopPixel = static_cast<int>(m_frame.top() + 5 * m_resolution);
+		m_constructionBottomPixel = static_cast<int>(m_frame.bottom() - 5 * m_resolution);
 	}
 
 	std::unique_ptr<QTextDocument> textDocument(new QTextDocument);
@@ -91,40 +86,41 @@ void ConstructionGraphicsSceneHorizontal::calculatePositions() {
 
 	int left = m_frame.left() + leftAxisMargins;
 	int right = m_frame.width() - rightAxisMargins;
-	m_innerFrame.setRect(left, top, right - left, bottom - top);
+	int width = right - left;
+//	m_innerFrame.setRect(left, top, right - left, bottom - top);
 
-	// calculation x positions
-	int axis_left, axis_right; // for axes and description
-	int m_airLayer;             // for boundary layer
+	// width in pixel for axes, description and boundary layer
+	int axis_left;
+	int axis_right; // for axes and description
 
 	if (m_onScreen) {
 		axis_left = 40;
 		axis_right = 50;
-		m_airLayer = static_cast<int>(std::max(m_innerFrame.width()*0.03, 10.0));
+		m_airLayerThicknessPixel = static_cast<int>(std::max(width * 0.03, 10.0));
 	} else {
-		axis_left = static_cast<int>(5 * m_res);
-		axis_right = static_cast<int>(5 * m_res);
-		m_airLayer = static_cast<int>(std::max(m_innerFrame.width()*0.03, 10.0 * m_res));
+		axis_left = static_cast<int>(5 * m_resolution);
+		axis_right = static_cast<int>(5 * m_resolution);
+		m_airLayerThicknessPixel = static_cast<int>(std::max(width * 0.03, 10.0 * m_resolution));
 	}
 	if(!m_visibleBoundaryLabels) {
-		m_airLayer = 0;
+		m_airLayerThicknessPixel = 0;
 	}
 
-	m_xiLeft = m_innerFrame.left() + axis_left;
-	m_xiRight = m_innerFrame.right() - axis_right;
+	int constructionLeftPixel = left + axis_left;
+	int constructionRightPixel = right - axis_right;
 
 	// calculate width of wall itself in pixdel
-	int pixwidth = m_xiRight - m_xiLeft - 2 * m_airLayer;
+	int constructionWidthPixel = constructionRightPixel - constructionLeftPixel - 2 * m_airLayerThicknessPixel;
 
 	// resize vector for x positions
-	m_pos.resize(m_inputData.size() + 1);
-	m_pos[0] = m_xiLeft + m_airLayer; // left wall boundary
+	m_layerBoundaryPositionsPixel.resize(m_inputData.size() + 1);
+	m_layerBoundaryPositionsPixel[0] = constructionLeftPixel + m_airLayerThicknessPixel; // left wall boundary
 
 	// calculate scaling factor for wall coordinates in pixel/m
-	double dw = pixwidth/m_constructionSize;
+	m_ratioPixelPerMeter = constructionWidthPixel / m_constructionSizeMeter;
 	// calculate layer thicknesses in pixel and store x positions
 	for (int i=0; i<m_inputData.size(); ++i) {
-		m_pos[i+1] = m_pos[i] + static_cast<int>(m_inputData[i].m_width * dw);
+		m_layerBoundaryPositionsPixel[i+1] = m_layerBoundaryPositionsPixel[i] + static_cast<int>(m_inputData[i].m_width * m_ratioPixelPerMeter);
 	}
 }
 
@@ -138,12 +134,10 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 
 	setFont(m_tickFont);
 
-	// set here the distance in pixels between dim label and dim line
-	// this distance is used everywhere as distance
-	const double dist = static_cast<int>(std::max(0.8 * m_res, 3.0));
-
 	// store number of x positions
-	const int n = (int)m_pos.size();
+	const int n = (int)m_layerBoundaryPositionsPixel.size();
+	// with a single layer only the total width is shown, the layer dimension line would repeat it
+	const bool layerDimensions = (n > 2);
 
 	// check if all dimensions fit between the helping lines,
 	// and while at it, calculate text widths
@@ -151,14 +145,14 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 	std::vector<LabelProperties> labelVectTop;
 	std::vector<LabelProperties> labelVectBottom;
 	double maxTextHeight(0);
-	for (int i=0; i<n-1; ++i) {
+	for (int i=0; layerDimensions && i<n-1; ++i) {
 		LabelProperties tempLabel;
 		tempLabel.m_text = dimLabel(m_inputData[i].m_width);
-		tempLabel.m_textItem = addText(tempLabel.m_text, m_tickFont);
+		tempLabel.m_textItem = addText(tempLabel.m_text, m_dimensionFont);
 		tempLabel.m_brect = tempLabel.m_textItem->boundingRect();
 		tempLabel.m_index = i;
 		maxTextHeight = std::max(maxTextHeight, tempLabel.m_brect.height());
-		int width_available = m_pos[i+1] - m_pos[i] - 2 * dist;
+		int width_available = m_layerBoundaryPositionsPixel[i+1] - m_layerBoundaryPositionsPixel[i] - 2 * m_distanceLineLabel;
 		// check for fit between lines
 		if (tempLabel.m_brect.width() > width_available) {
 			tempLabel.m_fit = false;
@@ -167,42 +161,48 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 			labelVectTop.push_back(tempLabel);
 		}
 	}
+	if (!layerDimensions) {
+		QGraphicsTextItem * testItem = addText(dimLabel(m_constructionSizeMeter), m_dimensionFont);
+		maxTextHeight = testItem->boundingRect().height();
+		removeItem(testItem);
+		delete testItem;
+	}
 	double linespacing = maxTextHeight;
 
 	// calculate dim lines and labels
 	std::vector<double> ylines;
-	double linePos = m_innerFrame.bottom() - linespacing;
+	double linePos = m_constructionBottomPixel - linespacing;
 	ylines.push_back(linePos);		// main dim line
-	double yo = m_innerFrame.bottom() - 2.1 * linespacing;
-	if( n > 2)
+	double yo = m_constructionBottomPixel - 2.1 * linespacing;
+	if (layerDimensions)
 		ylines.push_back(yo);		// secondary dim line
 
 
 	// did we have a label too big for the available space?
 	if (!labelVectBottom.empty() && n > 1) {
-		yo = m_innerFrame.bottom() - 3.1 * linespacing;
+		yo = m_constructionBottomPixel - 3.1 * linespacing;
 		ylines.back() = yo;	// secondary dim line
 	}
 
 	// now update the inner frame i.e. the wall frame
-	m_innerFrame.setBottom(ylines.back() - linespacing);
+	m_constructionBottomPixel = ylines.back() - linespacing;
 
 	// some helping constants
 	double yu = ylines.front();
 
-	double xl = m_pos.front();
-	double xr = m_pos.back();
+	double xl = m_layerBoundaryPositionsPixel.front();
+	double xr = m_layerBoundaryPositionsPixel.back();
 
 	// set appropriate pen for the dimensioning lines.
 
 	for( size_t i=0, count=labelVectTop.size(); i<count; ++i) {
 		int index = labelVectTop[i].m_index;
-		double layer_pixwidth = m_pos[index+1] - m_pos[index];
-		double xmiddle = m_pos[index] + layer_pixwidth / 2.0;
+		double layer_pixwidth = m_layerBoundaryPositionsPixel[index+1] - m_layerBoundaryPositionsPixel[index];
+		double xmiddle = m_layerBoundaryPositionsPixel[index] + layer_pixwidth / 2.0;
 		double x_text = xmiddle - labelVectTop[i].m_brect.width() / 2;
 
 		QGraphicsTextItem* textItem = labelVectTop[i].m_textItem;
-		textItem->setFont(m_tickFont);
+		textItem->setFont(m_dimensionFont);
 		textItem->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
 		setAlignment(textItem->document(), Qt::AlignVCenter);
 		double ypos = yo - labelVectTop[i].m_brect.height();
@@ -212,14 +212,14 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 		textItem->setPos(x_text, ypos);
 
 	}
-	for (size_t i=0, count=labelVectBottom.size(); i<count; ++i) {
+	for( size_t i=0, count=labelVectBottom.size(); i<count; ++i) {
 		int index = labelVectBottom[i].m_index;
-		double layer_pixwidth = m_pos[index+1] - m_pos[index];
-		double xmiddle = m_pos[index] + layer_pixwidth / 2.0;
+		double layer_pixwidth = m_layerBoundaryPositionsPixel[index+1] - m_layerBoundaryPositionsPixel[index];
+		double xmiddle = m_layerBoundaryPositionsPixel[index] + layer_pixwidth / 2.0;
 		double x_text = xmiddle - labelVectBottom[i].m_brect.width() / 2;
 		QGraphicsTextItem* textItem = labelVectBottom[i].m_textItem;
 		setAlignment(textItem->document(), Qt::AlignVCenter);
-		textItem->setFont(m_tickFont);
+		textItem->setFont(m_dimensionFont);
 		textItem->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
 		double ypos = yo;
 		if( i>0) {
@@ -233,12 +233,12 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 #endif
 		textItem->setPos(x_text, ypos);
 
-		addLine(xmiddle, yo, x_text + labelVectBottom[i].m_brect.width() / 2.0, ypos + 2 * dist, m_internalPens->m_dimlinePen);
+		addLine(xmiddle, yo, x_text + labelVectBottom[i].m_brect.width() / 2.0, ypos + 2 * m_distanceLineLabel, m_internalPens->m_dimlinePen);
 	}
 
 	// put label on main dim line
-	QString wallWidthText = dimLabel(m_constructionSize);
-	QGraphicsTextItem* textItem = addText(wallWidthText, m_tickFont);
+	QString wallWidthText = dimLabel(m_constructionSizeMeter);
+	QGraphicsTextItem* textItem = addText(wallWidthText, m_dimensionFont);
 	int xw = static_cast<int>((xl + xr) / 2 - textItem->boundingRect().width() / 2);
 	double ypos = yu - textItem->boundingRect().height();
 #ifdef Q_OS_MAC
@@ -250,63 +250,85 @@ void ConstructionGraphicsSceneHorizontal::drawDimensions() {
 	m_internalStringItems->m_dimensionDescTextItem->setVisible(true);
 	xw = static_cast<int>((xl + xr)/2 - m_internalStringItems->m_dimensionDescTextItem->boundingRect().width() / 2);
 
-	m_internalStringItems->m_dimensionDescTextItem->setPos(xw, yu + dist);
+	m_internalStringItems->m_dimensionDescTextItem->setPos(xw, yu + m_distanceLineLabel);
 
 	// draw dim helping lines
 
 	// lower dim line
-	addLine(xl - dist, yu, xr + dist, yu, m_internalPens->m_dimlinePen);
+	addLine(xl - m_distanceLineLabel, yu, xr + m_distanceLineLabel, yu, m_internalPens-> m_dimlinePen);
 	// upper dim line
-	addLine(xl - dist, yo, xr + dist, yo, m_internalPens->m_dimlinePen);
+	if (layerDimensions)
+		addLine(xl - m_distanceLineLabel, yo, xr + m_distanceLineLabel, yo, m_internalPens->m_dimlinePen);
 
-	int dist_diag = static_cast<int>(std::floor( dist * 0.7 ));
+	// half length of the oblique ticks, grows with the dimension font so the ticks stay recognizable
+	int dist_diag = static_cast<int>(std::floor( std::max(m_distanceLineLabel * 0.7, linespacing * 0.25) ));
 	for (int i=0; i<n; ++i) {
-		int xstart = m_pos[i];
-		int ystart = yo + dist - linespacing;
+		int xstart = m_layerBoundaryPositionsPixel[i];
+		int ystart = m_constructionBottomPixel + m_distanceLineLabel;
 		if (i==0 || i==n-1) {
 			// draw outer lines
-			addLine(xstart, ystart, xstart, yu+dist, m_internalPens->m_dimlinePen);
+			addLine(xstart, ystart, xstart, yu+m_distanceLineLabel, m_internalPens->m_dimlinePen);
 			// also draw diagonals at outer lines
 			addLine(xstart - dist_diag, yu + dist_diag, xstart + dist_diag, yu - dist_diag, m_internalPens->m_dimlinePen);
 		}
 		else {
 			// draw inner lines
-			addLine(xstart, ystart, xstart, yo + dist, m_internalPens->m_dimlinePen);
+			addLine(xstart, ystart, xstart, yo + m_distanceLineLabel, m_internalPens->m_dimlinePen);
 		}
 
 		// draw upper diagonals
-		addLine(xstart - dist_diag, yo + dist_diag, xstart + dist_diag, yo - dist_diag, m_internalPens->m_dimlinePen);
+		if (layerDimensions)
+			addLine(xstart - dist_diag, yo + dist_diag, xstart + dist_diag, yo - dist_diag, m_internalPens->m_dimlinePen);
 	}
 }
+
+/*! Line colour on a layer of the given colour: blended towards white on dark layers, towards black on light ones.
+	\param share Share of white/black [0..1], higher values give more contrast.
+*/
+static QColor screenLineColor(const QColor & layerColor, double share) {
+	const QColor target = layerColor.lightnessF() < 0.5 ? QColor(Qt::white) : QColor(Qt::black);
+	return QColor::fromRgbF(layerColor.redF() + (target.redF() - layerColor.redF()) * share,
+							layerColor.greenF() + (target.greenF() - layerColor.greenF()) * share,
+							layerColor.blueF() + (target.blueF() - layerColor.blueF()) * share);
+}
+
 
 void ConstructionGraphicsSceneHorizontal::drawWall() {
 	if(m_inputData.empty())
 		return;
 
-	const int yt = m_innerFrame.top();
-	const int yb = m_innerFrame.bottom();
-	const int xl = m_pos.front();
-	const int xr = m_pos.back();
+	const int yt = m_constructionTopPixel;
+	const int yb = m_constructionBottomPixel;
+	const int xl = m_layerBoundaryPositionsPixel.front();
+	const int xr = m_layerBoundaryPositionsPixel.back();
 
 	int rectHeight = yb - yt;
 
 	// Draw material colors
-	int hatchDist = 0;
+	// one line distance for all layers, a fraction of the drawing height (about 1.5 mm in the construction report,
+	// whose isometry and legend use the same)
+	int hatchDist = std::max(2, rectHeight / 18);
 
 	int markedLayer = m_markedLayer >= m_inputData.size() ? -1 : m_markedLayer;
 
-	for (unsigned int i=1; i<m_pos.size(); ++i) {
-		int left = m_pos[i-1];
-		int width = m_pos[i] - left;
+	for (unsigned int i=1; i<m_layerBoundaryPositionsPixel.size(); ++i) {
+		int left = m_layerBoundaryPositionsPixel[i-1];
+		int width = m_layerBoundaryPositionsPixel[i] - left;
 
 		QtExt::HatchingType hatching = m_inputData[i-1].m_hatch;
+		// the insulation symbol scales with the layer thickness instead
+		int layerHatchDist = hatching == QtExt::HT_InsulationHatch ? 0 : hatchDist;
+		// on screen the hatching is a faint line in the layer colour, lighter on dark layers
+		QPen hatchPen(m_internalPens->m_hatchingPen);
+		if (m_onScreen)
+			hatchPen.setColor(screenLineColor(m_inputData[i-1].m_color, 0.3));
 		if (int(i-1) == markedLayer) {
-			hatchDist = std::max(width / 20, (int)(m_internalPens->m_hatchingPen.widthF() * 3));
+			layerHatchDist = std::max(width / 20, (int)(hatchPen.widthF() * 3));
 			hatching = QtExt::HT_LinesObliqueLeftToRight;
-			m_internalPens->m_hatchingPen.setColor(QtExt::contrastColor(m_inputData[i-1].m_color, Qt::black));
+			hatchPen.setColor(QtExt::contrastColor(m_inputData[i-1].m_color, Qt::black));
 		}
 
-		QGraphicsRectItem* rectItem = addHatchedRect(left, yt, width, rectHeight, hatching, hatchDist, m_internalPens->m_hatchingPen,
+		QGraphicsRectItem* rectItem = addHatchedRect(left, yt, width, rectHeight, hatching, layerHatchDist, hatchPen,
 						   QPen(m_inputData[i-1].m_color), QBrush(m_inputData[i-1].m_color));
 		rectItem->setFlag(QGraphicsItem::ItemIsSelectable, true);
 		rectItem->setData(0, i-1);
@@ -319,44 +341,79 @@ void ConstructionGraphicsSceneHorizontal::drawWall() {
 			materialName->setDefaultTextColor(QtExt::contrastColor(m_inputData[i-1].m_color, Qt::black));
 			double textWidth = materialName->document()->idealWidth();
 
-#if QT_VERSION >= 0x040600
 			materialName->setRotation(-90);
-#else
-			materialName->rotate( -90 );
-#endif
 
 			int xpos = left + (width - materialName->boundingRect().height()) / 2.0;
 			int ypos = yb - (rectHeight - textWidth) / 2.0;
 			materialName->setPos(xpos, ypos);
 
-			materialName->setVisible(materialName->boundingRect().height() < width - 2);
+			const bool fits = materialName->boundingRect().height() < width - 2;
+			materialName->setVisible(fits);
+			// on screen the name gets a patch of the layer colour, so the hatching does not run through the text
+			if (m_onScreen && fits && hatching != QtExt::HT_NoHatch) {
+				const qreal pad = materialName->boundingRect().height() * 0.25;
+				QGraphicsRectItem * patch = addRect(QRectF(xpos, ypos - textWidth - pad,
+														   materialName->boundingRect().height(), textWidth + 2 * pad),
+													Qt::NoPen, QBrush(m_inputData[i-1].m_color));
+				patch->setZValue(1);
+			}
 		}
 	}
 
-	// draw outside wall lines twice as thick
-	int o = 2;
-	addLine(xl, yt - o, xl, yb + o, m_internalPens->m_vborderPen);
-	addLine(xr, yt - o, xr, yb + o, m_internalPens->m_vborderPen);
+	// thin lines between the layers, the light tints alone do not separate them
+	QPen layerBoundary(m_internalPens->m_vborderPen);
+	layerBoundary.setWidthF(m_internalPens->m_vborderPen.widthF() * 0.5);
+	for (unsigned int i=1; i+1<m_layerBoundaryPositionsPixel.size(); ++i) {
+		if (m_onScreen)
+			layerBoundary.setColor(screenLineColor(m_inputData[i].m_color, 0.55));
+		addLine(m_layerBoundaryPositionsPixel[i], yt, m_layerBoundaryPositionsPixel[i], yb, layerBoundary);
+	}
 
-	int w = m_internalPens->m_hborderPen.width();
-	addLine(xl, yt - w, xr, yt - w, m_internalPens->m_hborderPen);
-	addLine(xl, yb + w, xr, yb + w, m_internalPens->m_hborderPen);
+	// draw outside wall lines twice as thick
+	addLine(xl, yt, xl, yb, m_internalPens->m_vborderPen);
+	addLine(xr, yt, xr, yb, m_internalPens->m_vborderPen);
+
+	addLine(xl, yt + m_internalPens->m_hborderPen.width(), xr, yt + m_internalPens->m_hborderPen.width(), m_internalPens->m_hborderPen);
+	addLine(xl, yb, xr, yb, m_internalPens->m_hborderPen);
 
 	// draw inside/outside text
-	if(m_visibleBoundaryLabels) {
+	if(m_visibleBoundaryLabels && m_verticalBoundaryLabels) {
+		// vertical (rotated -90°) labels, centered in the margin areas
+		// After -90° rotation: unrotated width becomes vertical extent (upward from pos.y),
+		// unrotated height becomes horizontal extent (rightward from pos.x).
+		int rectHeight = yb - yt;
+
+		QGraphicsTextItem* outsideLeft = addText(m_leftTopSideLabel, m_axisTitleFont);
+		outsideLeft->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
+		outsideLeft->document()->setTextWidth(rectHeight);
+		setAlignment(outsideLeft->document(), Qt::AlignCenter);
+		outsideLeft->setRotation(-90);
+		double th = outsideLeft->document()->size().height();
+		outsideLeft->setPos((m_layerBoundaryPositionsPixel.front() - th) / 2, yb);
+
+		QGraphicsTextItem* insideRight = addText(m_rightBottomSideLabel, m_axisTitleFont);
+		insideRight->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
+		insideRight->document()->setTextWidth(rectHeight);
+		setAlignment(insideRight->document(), Qt::AlignCenter);
+		insideRight->setRotation(-90);
+		th = insideRight->document()->size().height();
+		int outerBond = m_frame.width() - m_layerBoundaryPositionsPixel.back();
+		insideRight->setPos(m_layerBoundaryPositionsPixel.back() + (outerBond - th) / 2, yb);
+	}
+	else if(m_visibleBoundaryLabels) {
 		QGraphicsTextItem* outsideLeft = addText(m_leftTopSideLabel, m_tickFont);
 		setAlignment(outsideLeft->document(), Qt::AlignVCenter);
-		outsideLeft->document()->setTextWidth(m_pos.front());
+		outsideLeft->document()->setTextWidth(m_layerBoundaryPositionsPixel.front());
 		double textWidth = outsideLeft->document()->idealWidth();
-		outsideLeft->setPos((m_pos.front() - textWidth) / 2, yt - 2);
+		outsideLeft->setPos((m_layerBoundaryPositionsPixel.front() - textWidth) / 2, yt - 2);
 		outsideLeft->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
 
 		QGraphicsTextItem* insideRight = addText(m_rightBottomSideLabel, m_tickFont);
 		setAlignment(insideRight->document(), Qt::AlignVCenter);
-		int outerBond = m_frame.width() - m_pos.back();
+		int outerBond = m_frame.width() - m_layerBoundaryPositionsPixel.back();
 		insideRight->document()->setTextWidth(outerBond);
 		textWidth = insideRight->document()->idealWidth();
-		insideRight->setPos(m_pos.back() + (outerBond - textWidth) / 2, yt - 2);
+		insideRight->setPos(m_layerBoundaryPositionsPixel.back() + (outerBond - textWidth) / 2, yt - 2);
 		insideRight->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
 	}
 }
@@ -365,34 +422,33 @@ void ConstructionGraphicsSceneHorizontal::drawMarkerLines() {
 	if(m_lineMarker.empty())
 		return;
 
-	const int yt = m_innerFrame.top();
-	const int yb = m_innerFrame.bottom();
-	const int xl = m_pos.front();
-	int pixwidth = m_pos.back() - m_pos.front();
-	double dw = pixwidth/m_constructionSize;
+	const int xLeft = m_layerBoundaryPositionsPixel.front();
+	const int xRight = m_layerBoundaryPositionsPixel.back();
 
 	int number = 1;
 	qreal lastHeight = 0;
 	double numberPos = 0.75;
 	for(const auto& line : m_lineMarker) {
 		QPen pen = line.m_pen;
-		pen.setWidthF(pen.widthF() * m_res);
+		pen.setWidthF(pen.widthF() * m_resolution);
 		int pos = (number-1) % 2;
-		int xpos = xl + static_cast<int>(line.m_pos * dw);
-		addLine(xpos, yb, xpos, yt, pen);
+		int xpos = xLeft + static_cast<int>(line.m_pos * m_ratioPixelPerMeter);
+		addLine(xpos, m_constructionBottomPixel, xpos, m_constructionTopPixel, pen);
 
 		// numbering
-		QGraphicsTextItem* numberText = addTextInRect(line.m_name, m_axisTitleFont);
-		setAlignment(numberText->document(), Qt::AlignVCenter);
-		int textWidth = numberText->document()->idealWidth();
-		double textPos = xpos - textWidth / 2;
-		if( textPos > m_xiRight - m_airLayer) {
-			double diff = textPos - m_xiRight + m_airLayer;
-			textPos = xpos - textWidth - diff;
+		if(!line.m_name.isEmpty()) {
+			QGraphicsTextItem* numberText = addTextInRect(line.m_name, m_axisTitleFont);
+			setAlignment(numberText->document(), Qt::AlignVCenter);
+			int textWidth = numberText->document()->idealWidth();
+			double textPos = xpos - textWidth / 2;
+			if( textPos > xRight - m_airLayerThicknessPixel) {
+				double diff = textPos - xRight + m_airLayerThicknessPixel;
+				textPos = xpos - textWidth - diff;
+			}
+			numberText->setPos(textPos, (m_constructionBottomPixel - m_constructionTopPixel) * numberPos + m_constructionTopPixel + pos * (lastHeight + 2));
+			numberText->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
+			lastHeight = numberText->boundingRect().height();
 		}
-		numberText->setPos(textPos, (yb - yt) * numberPos + yt + pos * (lastHeight + 2));
-		numberText->setDefaultTextColor(contrastColor(m_backgroundColor, Qt::black));
-		lastHeight = numberText->boundingRect().height();
 		++number;
 	}
 }
@@ -401,22 +457,19 @@ void ConstructionGraphicsSceneHorizontal::drawMarkerArea() {
 	if(!m_areaMarker.valid())
 		return;
 
-	const int yt = m_innerFrame.top();
-	const int yb = m_innerFrame.bottom();
-	const int xl = m_pos.front();
-	int pixwidth = m_xiRight - m_xiLeft - 2 * m_airLayer;
-	double dw = pixwidth/m_constructionSize;
+	const int xLeft = m_layerBoundaryPositionsPixel.front();
 
 	QPen pen = m_areaMarker.m_framePen;
-	pen.setWidthF(pen.widthF() * m_res);
-	int xposStart = xl + static_cast<int>(m_areaMarker.m_start * dw);
-	int xposEnd = xl + static_cast<int>(m_areaMarker.m_end * dw);
+	pen.setWidthF(pen.widthF() * m_resolution);
+	int xposStart = xLeft + static_cast<int>(m_areaMarker.m_start * m_ratioPixelPerMeter);
+	int xposEnd = xLeft + static_cast<int>(m_areaMarker.m_end * m_ratioPixelPerMeter);
 
 	int hatchDist = std::max((xposEnd - xposStart) / 20, (int)(m_internalPens->m_hatchingPen.widthF() * 3));
 	m_internalPens->m_hatchingPen.setColor( Qt::gray);
 
-	QGraphicsRectItem* rectItem = addHatchedRect(xposStart, yt, xposEnd - xposStart, yb - yt, QtExt::HT_CrossHatchOblique, hatchDist, m_internalPens->m_hatchingPen,
-				   pen, m_areaMarker.m_areaBrush);
+	QGraphicsRectItem* rectItem = addHatchedRect(xposStart, m_constructionTopPixel, xposEnd - xposStart, m_constructionBottomPixel - m_constructionTopPixel,
+												 QtExt::HT_CrossHatchOblique, hatchDist, m_internalPens->m_hatchingPen,
+												 pen, m_areaMarker.m_areaBrush);
 	rectItem->setFlag(QGraphicsItem::ItemIsSelectable, false);
 
 }

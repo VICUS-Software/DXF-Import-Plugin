@@ -74,14 +74,4 @@ QDate DateTimeInputDialog::requestDate(const QString & title, const QString & la
 		return dlg.m_ui->dateEdit->date();
 }
 
-void DateTimeInputDialog::on_buttonBox_accepted() {
-	accept();
-}
-
-void DateTimeInputDialog::on_buttonBox_rejected() {
-	reject();
-}
-
-
-
 } // namespace QtExt

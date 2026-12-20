@@ -36,6 +36,7 @@
 #include "QtExt_DoubleWidgetBase.h"
 
 #include <IBK_messages.h>
+#include <IBK_Exception.h>
 
 #include <QHBoxLayout>
 
@@ -76,7 +77,7 @@ void DoubleWidgetBase::toggleWidgets() {
 }
 
 void DoubleWidgetBase::setFirstVisible(bool visible) {
-	const char * const FUNC_ID = "[DoubleWidgetBase::setFirstVisible]";
+	FUNCID(DoubleWidgetBase::setFirstVisible);
 	// check if first widget is already visible
 	if (m_widget1->isVisibleTo(this) == visible)
 		return; // already visible, no need to change anything

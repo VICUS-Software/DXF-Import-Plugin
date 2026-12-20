@@ -44,13 +44,11 @@
 #include <QMessageBox>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
-#include <QPlainTextEdit>
 #include <QProcess>
-#include <QScreen>
+#include <QTextBrowser>
 #include <QTextStream>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QWindow>
 
 #include <IBK_messages.h>
 #include <IBK_Version.h>
@@ -60,6 +58,7 @@
 #include "QtExt_global.h"
 #include "QtExt_AutoUpdateDialog.h"
 #include "QtExt_LanguageHandler.h"
+#include "QtExt_Style.h"
 
 #if defined(Q_OS_WIN)
 #include "QtExt_Directories.h"
@@ -216,10 +215,10 @@ void AutoUpdater::downloadFinished(QNetworkReply *reply) {
 
 		// split changelog text
 		QStringList changeLogLangs = m_changeLogText.split("[lang:");
-		for (const QString & s : qAsConst(changeLogLangs)) {
-			if (s.size() > 3 && s[2] == ']' && s[3] == '\n') {
+		for (const QString & s : asConst(changeLogLangs)) {
+			if (s.size() > 3 && s[2] == ']' && (s[3] == '\n' || s[3] == '\r')) {
 				QString langID = s.left(2);
-				m_changeLogLanguageText[langID] = s.mid(4);
+				m_changeLogLanguageText[langID] = changeLogToHtml(s.mid(4));
 			}
 		}
 
@@ -307,22 +306,10 @@ void AutoUpdater::onSslErrors(QNetworkReply * reply, QList<QSslError> errors) {
 void AutoUpdater::showChangelogInfo(QWidget * w) {
 	QDialog dlg(w, Qt::Window | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
 	dlg.setWindowTitle(tr("No update available"));
-	QVBoxLayout * lay = new QVBoxLayout(w);
+	QVBoxLayout * lay = new QVBoxLayout(&dlg);
 	QLabel * label = new QLabel(tr("There is currently no update available for this software and platform/OS."));
 	lay->addWidget(label);
-	QPlainTextEdit * edit = new QPlainTextEdit(w);
-	edit->setReadOnly(true);
-	QFont f;
-#if defined(Q_OS_MAC) // Q_OS_UNIX
-	f.setFamily("Monaco");
-#elif defined(Q_OS_UNIX)
-	f.setFamily("Monospace");
-	f.setPointSize(8); // smaller point size for changelog
-#else
-	f.setFamily("Consolas");
-#endif
-	edit->setFont(f);
-	edit->setWordWrapMode( QTextOption::NoWrap );
+	QTextBrowser * edit = new QTextBrowser(w);
 	lay->addWidget(edit);
 	QString changes;
 	QString langId = QtExt::LanguageHandler::langId();
@@ -340,15 +327,107 @@ void AutoUpdater::showChangelogInfo(QWidget * w) {
 		int pos = changes.indexOf("CHANGES");
 		if (pos != -1)
 			changes = changes.right(changes.length() - pos);
+		QFont f;
+#if defined(Q_OS_MAC) // Q_OS_UNIX
+		f.setFamily("Monaco");
+#elif defined(Q_OS_UNIX)
+		f.setFamily("Monospace");
+		f.setPointSize(8); // smaller point size for changelog
+#else
+		f.setFamily("Consolas");
+#endif
+		edit->setFont(f);
+		edit->setWordWrapMode( QTextOption::NoWrap );
+		edit->setPlainText(changes);
 	}
-	edit->setPlainText(changes);
-	dlg.setLayout(lay);
-	QScreen *screen = w->window()->windowHandle()->screen();
-	QRect rec = screen->geometry();
-	int height = rec.height();
-	int width = rec.width();
-	dlg.resize(QSize(width*0.6, height*0.8));
+	else
+		edit->setHtml(changes);
+	Style::resizeToScreen(&dlg, 0.6, 0.8);
 	dlg.exec();
+}
+
+
+QString AutoUpdater::changeLogToHtml(const QString & changeLog) {
+	// already html (old update info files)
+	if (changeLog.trimmed().startsWith('<'))
+		return changeLog;
+
+	QStringList lines = changeLog.split('\n');
+	for (QString & line : lines) {
+		if (line.endsWith('\r'))
+			line.chop(1);
+	}
+
+	QString html;
+	QString paragraph;
+	QString listItem;
+	bool inList = false;
+
+	auto flushParagraph = [&]() {
+		if (!paragraph.isEmpty())
+			html += "<p>" + paragraph.toHtmlEscaped() + "</p>\n";
+		paragraph.clear();
+	};
+	auto flushListItem = [&]() {
+		if (!listItem.isEmpty())
+			html += "<li>" + listItem.toHtmlEscaped() + "</li>\n";
+		listItem.clear();
+	};
+	auto closeList = [&]() {
+		if (!inList)
+			return;
+		flushListItem();
+		html += "</ul>\n";
+		inList = false;
+	};
+
+	for (int i=0; i<lines.size(); ++i) {
+		QString line = lines[i].trimmed();
+		QString nextLine = (i+1 < lines.size()) ? lines[i+1].trimmed() : QString();
+		if (line.isEmpty()) {
+			flushParagraph();
+			closeList();
+			continue;
+		}
+		// headings underlined with === or ---
+		if (nextLine.size() >= 3 && (nextLine.count('=') == nextLine.size() || nextLine.count('-') == nextLine.size())) {
+			flushParagraph();
+			closeList();
+			QString tag = nextLine[0] == '=' ? "h1" : "h2";
+			html += "<" + tag + ">" + line.toHtmlEscaped() + "</" + tag + ">\n";
+			++i; // skip underline
+			continue;
+		}
+		if (line.startsWith("- ")) {
+			flushParagraph();
+			if (inList)
+				flushListItem();
+			else {
+				html += "<ul>\n";
+				inList = true;
+			}
+			listItem = line.mid(2).trimmed();
+			continue;
+		}
+		// indented continuation of a list item
+		if (inList && lines[i][0].isSpace()) {
+			listItem += " " + line;
+			continue;
+		}
+		closeList();
+		// section heading directly followed by a list
+		if (nextLine.startsWith("- ")) {
+			flushParagraph();
+			html += "<h3>" + line.toHtmlEscaped() + "</h3>\n";
+			continue;
+		}
+		if (!paragraph.isEmpty())
+			paragraph += " ";
+		paragraph += line;
+	}
+	flushParagraph();
+	closeList();
+	return html;
 }
 
 

@@ -43,6 +43,7 @@
 
 #include "QtExt_global.h"
 
+
 class QHBoxLayout;
 class QButtonGroup;
 class QLabel;

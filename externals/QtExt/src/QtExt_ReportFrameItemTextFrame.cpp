@@ -51,10 +51,21 @@ void ReportFrameItemTextFrame::drawItem(QPainter* painter, QPointF& pos) {
 	m_textFrame->drawFrame(painter, pos, m_width);
 }
 
+void ReportFrameItemTextFrame::appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const {
+	SemanticBlock block;
+	block.m_type = SemanticBlockType::Text;
+	block.m_subType = QStringLiteral("ReportFrameItemTextFrame");
+	if(m_textFrame != nullptr) {
+		block.m_text = m_textFrame->text();
+		block.m_html = m_textFrame->text();
+	}
+	blocks.push_back(block);
+}
+
 //ReportFrameItemBase* ReportFrameItemTextFrame::clone() const {
 //	ReportFrameItemTextFrame* res = new ReportFrameItemTextFrame(*this);
 //	return res;
-//}
+//} 
 
 
 } // namespace QtExt

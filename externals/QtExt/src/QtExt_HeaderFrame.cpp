@@ -37,8 +37,10 @@
 
 #include <QResource>
 #include <QPainter>
+#include <QPen>
 
 #include "QtExt_Report.h"
+#include "QtExt_ReportStyle.h"
 #include <QtExt_ReportSettingsBase.h>
 
 namespace QtExt {
@@ -73,22 +75,23 @@ void HeaderFrame::update(QPaintDevice* paintDevice, double width) {
 	m_table.setInnerFrameWidth(0);
 	m_table.setSpacing(0);
 	m_table.setBackgroundColor(Qt::white,true);
-	m_table.setCellText(0,0,tr("%1").arg(m_appName));
 
 	// if user logo is given, resize row of the table to hold the logo
 	if( !m_userLogo.isNull() )
 	{
 		// determine height of logo and adjust table row height
-		qreal res = (qreal)paintDevice->logicalDpiX() / m_userLogo.logicalDpiX();
-		m_table.setRowSizeFormat(0, QtExt::CellSizeFormater::Fixed, 200);
+		m_table.setRowSizeFormat(0, QtExt::CellSizeFormater::Fixed, logoHeightPixels());
 	}
 
-	// left column holds reg message
-	m_table.setCellText(0,0,m_registrationMessage);
+	// left column holds reg message; kept at the bottom of the row so that it stays right above the rule
+	// no matter how tall the logo makes the row
+	m_table.setCellText(0,0,m_registrationMessage, Qt::AlignLeft | Qt::AlignBottom);
 
 	// draw line at bottom of table
-	m_table.cell(0,0).setBorderWidth(QtExt::TableCell::BottomBorder, m_report->reportSettings()->m_innerTableFrameWidth);
-	m_table.cell(1,0).setBorderWidth(QtExt::TableCell::BottomBorder, m_report->reportSettings()->m_innerTableFrameWidth);
+	// The rule under the header is a band of the corporate accent, not a hairline: it and its counterpart
+	// above the footer frame every page of the report the way the rule frames the cover band.
+	m_table.cell(0,0).setBorderWidth(QtExt::TableCell::BottomBorder, ReportStyle::HEADER_FOOTER_RULE_WIDTH);
+	m_table.cell(1,0).setBorderWidth(QtExt::TableCell::BottomBorder, ReportStyle::HEADER_FOOTER_RULE_WIDTH);
 
 	m_table.cell(0,0).setBottomMargin( 1 ); // 1 mm space between text and top line
 	m_table.cell(1,0).setBottomMargin( 1 ); // 1 mm space between text and top line
@@ -103,20 +106,33 @@ void HeaderFrame::update(QPaintDevice* paintDevice, double width) {
 
 void HeaderFrame::print(QPainter * p, const QRectF & frame) {
 
+	// The rule under the header is a cell border of the table and is drawn with the pen of the painter. It
+	// carries the colour of the report, not the black the painter arrives with: a black line under a heading
+	// in the corporate colour reads as a leftover.
+	p->save();
+	QPen pen = p->pen();
+	pen.setColor(ReportStyle::palette().m_accent);
+	p->setPen(pen);
 	m_table.drawTable(p, frame.topLeft());
+	p->restore();
 
 	if( m_userLogo.isNull() ) // don't do anything if picture is not valid
 		return;
 
 	QPointF logoPos = frame.topRight();
-	qreal res = p->device()->logicalDpiX() / (qreal)m_userLogo.logicalDpiX();
 
-	double scaledWidth = (double)m_userLogo.width() / m_userLogo.height() * 200;
-	// double scaledHeight =  * res;
+	double scaledHeight = logoHeightPixels();
+	double scaledWidth = (double)m_userLogo.width() / m_userLogo.height() * scaledHeight;
 
 	logoPos.setX( logoPos.x() - scaledWidth);
 	logoPos.setY( logoPos.y());
-	p->drawPixmap(QRect(logoPos.x(), logoPos.y(), scaledWidth, 200), m_userLogo);
+	p->drawPixmap(QRect(logoPos.x(), logoPos.y(), scaledWidth, scaledHeight), m_userLogo);
+}
+
+
+double HeaderFrame::logoHeightPixels() const {
+	// m_scale is set by print()/printPage()/semanticDocument() before the frames are updated
+	return m_logoHeightMM*m_report->m_scale;
 }
 
 } // namespace QtExt {

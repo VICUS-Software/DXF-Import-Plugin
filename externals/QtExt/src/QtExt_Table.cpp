@@ -39,19 +39,105 @@
 #include <QTextBlock>
 #include <QTextDocument>
 #include <QTextLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPointF>
 #include <QRectF>
 #include <QPainter>
 #include <QDebug>
 #include <QWidget>
 #include <QApplication>
+//#include <QDesktopWidget>
 #include <QAbstractTextDocumentLayout>
+#include <QPalette>
 #include <QSize>
 #include <QScreen>
 
 #include "QtExt_Table.h"
 
 namespace QtExt {
+
+namespace {
+
+QString formatTypeToString(CellSizeFormater::FormatType format) {
+	switch(format) {
+		case CellSizeFormater::TableWidth:		return QStringLiteral("TableWidth");
+		case CellSizeFormater::AutoMinimum:	return QStringLiteral("AutoMinimum");
+		case CellSizeFormater::Fixed:			return QStringLiteral("Fixed");
+		case CellSizeFormater::Unknown:			return QStringLiteral("Unknown");
+	}
+	return QStringLiteral("Unknown");
+}
+
+CellSizeFormater::FormatType formatTypeFromString(const QString & format) {
+	if(format == QStringLiteral("TableWidth"))		return CellSizeFormater::TableWidth;
+	if(format == QStringLiteral("AutoMinimum"))	return CellSizeFormater::AutoMinimum;
+	if(format == QStringLiteral("Fixed"))			return CellSizeFormater::Fixed;
+	return CellSizeFormater::Unknown;
+}
+
+QJsonObject toJson(const TableExportSizeFormat & format) {
+	QJsonObject json;
+	json.insert(QStringLiteral("size"), format.m_size);
+	json.insert(QStringLiteral("fixedSize"), format.m_fixedSize);
+	json.insert(QStringLiteral("format"), formatTypeToString(format.m_format));
+	return json;
+}
+
+bool fromJson(const QJsonObject & json, TableExportSizeFormat & format) {
+	if(!json.contains(QStringLiteral("format")))
+		return false;
+	format.m_size = json.value(QStringLiteral("size")).toDouble(0);
+	format.m_fixedSize = json.value(QStringLiteral("fixedSize")).toDouble(0);
+	format.m_format = formatTypeFromString(json.value(QStringLiteral("format")).toString());
+	return true;
+}
+
+QJsonObject toJson(const TableExportCell & cell) {
+	QJsonObject json;
+	json.insert(QStringLiteral("text"), cell.m_text);
+	json.insert(QStringLiteral("alignment"), static_cast<int>(cell.m_alignment));
+	json.insert(QStringLiteral("backgroundColor"), cell.m_backgroundColor.name(QColor::HexArgb));
+	json.insert(QStringLiteral("verticalText"), cell.m_verticalText);
+	json.insert(QStringLiteral("leftMargin"), cell.m_leftMargin);
+	json.insert(QStringLiteral("rightMargin"), cell.m_rightMargin);
+	json.insert(QStringLiteral("topMargin"), cell.m_topMargin);
+	json.insert(QStringLiteral("bottomMargin"), cell.m_bottomMargin);
+	json.insert(QStringLiteral("verticalOffset"), cell.m_verticalOffset);
+	json.insert(QStringLiteral("leftBorderWidth"), cell.m_leftBorderWidth);
+	json.insert(QStringLiteral("rightBorderWidth"), cell.m_rightBorderWidth);
+	json.insert(QStringLiteral("topBorderWidth"), cell.m_topBorderWidth);
+	json.insert(QStringLiteral("bottomBorderWidth"), cell.m_bottomBorderWidth);
+	json.insert(QStringLiteral("covered"), cell.m_covered);
+	json.insert(QStringLiteral("isMergeOrigin"), cell.m_isMergeOrigin);
+	json.insert(QStringLiteral("rowSpan"), static_cast<int>(cell.m_rowSpan));
+	json.insert(QStringLiteral("colSpan"), static_cast<int>(cell.m_colSpan));
+	return json;
+}
+
+bool fromJson(const QJsonObject & json, TableExportCell & cell) {
+	cell.m_text = json.value(QStringLiteral("text")).toString();
+	cell.m_alignment = static_cast<Qt::Alignment>(json.value(QStringLiteral("alignment")).toInt(Qt::AlignLeft));
+	cell.m_backgroundColor = QColor(json.value(QStringLiteral("backgroundColor")).toString(QStringLiteral("#00000000")));
+	cell.m_verticalText = json.value(QStringLiteral("verticalText")).toBool(false);
+	cell.m_leftMargin = json.value(QStringLiteral("leftMargin")).toDouble(0);
+	cell.m_rightMargin = json.value(QStringLiteral("rightMargin")).toDouble(0);
+	cell.m_topMargin = json.value(QStringLiteral("topMargin")).toDouble(0);
+	cell.m_bottomMargin = json.value(QStringLiteral("bottomMargin")).toDouble(0);
+	cell.m_verticalOffset = json.value(QStringLiteral("verticalOffset")).toDouble(0);
+	cell.m_leftBorderWidth = json.value(QStringLiteral("leftBorderWidth")).toDouble(0);
+	cell.m_rightBorderWidth = json.value(QStringLiteral("rightBorderWidth")).toDouble(0);
+	cell.m_topBorderWidth = json.value(QStringLiteral("topBorderWidth")).toDouble(0);
+	cell.m_bottomBorderWidth = json.value(QStringLiteral("bottomBorderWidth")).toDouble(0);
+	cell.m_covered = json.value(QStringLiteral("covered")).toBool(false);
+	cell.m_isMergeOrigin = json.value(QStringLiteral("isMergeOrigin")).toBool(false);
+	cell.m_rowSpan = static_cast<unsigned int>(std::max(1, json.value(QStringLiteral("rowSpan")).toInt(1)));
+	cell.m_colSpan = static_cast<unsigned int>(std::max(1, json.value(QStringLiteral("colSpan")).toInt(1)));
+	return true;
+}
+
+} // namespace
 
 Table::Table(QTextDocument* textDocument, bool adaptive, QSize size, QObject *parent) :
 	QObject(parent),
@@ -226,9 +312,25 @@ void Table::setColumnsRows(unsigned int cols, unsigned int rows, unsigned int he
 //	emit changed();
 }
 
+/*! True when (col,row) is outside the table; warns in that case.
+	m_cells is a nested std::vector, so an out of range index does not throw - it writes past the
+	allocation and corrupts the heap, and the damage surfaces much later somewhere unrelated. The
+	Q_ASSERTs below catch this in a debug build only; a release build needs a real test.
+*/
+bool Table::warnIfOutOfRange(unsigned int col, unsigned int row, const char * function) const {
+	if (col < m_cols && row < m_rows)
+		return false;
+	qWarning("QtExt::Table::%s: cell (%u,%u) is outside the table of %u columns and %u rows",
+			 function, col, row, m_cols, m_rows);
+	return true;
+}
+
+
 void Table::setCellText(unsigned int col, unsigned int row, const QString& text, Qt::Alignment alignment) {
 	Q_ASSERT(col < m_cols);
 	Q_ASSERT(row < m_rows);
+	if (warnIfOutOfRange(col, row, "setCellText"))
+		return;
 
 	m_cells[col][row].setText(text);
 	m_cells[col][row].setAlignment(alignment);
@@ -239,6 +341,10 @@ void Table::setCellText(unsigned int col, unsigned int row, const QString& text,
 TableCell& Table::cell(unsigned int col, unsigned int row) {
 	Q_ASSERT(col < m_cols);
 	Q_ASSERT(row < m_rows);
+	// the function returns a reference and cannot refuse; the caller writes into a cell that is never
+	// drawn instead of past the allocation
+	if (warnIfOutOfRange(col, row, "cell"))
+		return m_outOfRangeCell;
 
 	m_adjusted = false;
 	return m_cells[col][row];
@@ -247,6 +353,8 @@ TableCell& Table::cell(unsigned int col, unsigned int row) {
 const TableCell& Table::cell(unsigned int col, unsigned int row) const {
 	Q_ASSERT(col < m_cols);
 	Q_ASSERT(row < m_rows);
+	if (warnIfOutOfRange(col, row, "cell"))
+		return m_outOfRangeCell;
 
 	return m_cells[col][row];
 }
@@ -353,6 +461,280 @@ bool Table::mergeCells(unsigned int col, unsigned int row, unsigned int numCols,
 	m_mergedCells.back().m_verticalText = m_cells[col][row].verticalText();
 	m_adjusted = false;
 	return true;
+}
+
+bool Table::cellSpan(unsigned int col, unsigned int row, unsigned int & rowSpan, unsigned int & colSpan,
+					 bool & covered, bool & isMergeOrigin) const {
+	if(col >= m_cols || row >= m_rows)
+		return false;
+
+	rowSpan = 1;
+	colSpan = 1;
+	covered = false;
+	isMergeOrigin = false;
+
+	const int index = mergeIndex(col, row);
+	if(index == -1)
+		return true;
+
+	const MergedCells & mc = m_mergedCells[index];
+	rowSpan = mc.lastRow - mc.firstRow + 1;
+	colSpan = mc.lastCol - mc.firstCol + 1;
+	isMergeOrigin = col == mc.firstCol && row == mc.firstRow;
+	covered = !isMergeOrigin;
+	return true;
+}
+
+TableExportModel Table::exportModel() const {
+	TableExportModel model;
+	model.m_rows = m_rows;
+	model.m_cols = m_cols;
+	model.m_headerRows = m_headerRows;
+	model.m_size = m_size;
+	model.m_spacing = m_spacing;
+	model.m_margin = m_margin;
+	model.m_outerFrameWidth = m_outerFrameWidth;
+	model.m_innerFrameWidth = m_innerFrameWidth;
+	model.m_background = m_background;
+	model.m_defaultFont = m_textDocument->defaultFont();
+	model.m_defaultStyleSheet = m_textDocument->defaultStyleSheet();
+	model.m_columnFormats.resize(m_columnWidths.size());
+	for(int i=0; i<m_columnWidths.size(); ++i) {
+		model.m_columnFormats[i].m_size = m_columnWidths[i].m_size;
+		model.m_columnFormats[i].m_fixedSize = m_columnWidths[i].m_fixedSize;
+		model.m_columnFormats[i].m_format = m_columnWidths[i].m_format;
+	}
+	model.m_rowFormats.resize(m_rowHeights.size());
+	for(int i=0; i<m_rowHeights.size(); ++i) {
+		model.m_rowFormats[i].m_size = m_rowHeights[i].m_size;
+		model.m_rowFormats[i].m_fixedSize = m_rowHeights[i].m_fixedSize;
+		model.m_rowFormats[i].m_format = m_rowHeights[i].m_format;
+	}
+	model.m_cells.resize(m_rows, std::vector<TableExportCell>(m_cols));
+
+	for(unsigned int r=0; r<m_rows; ++r) {
+		for(unsigned int c=0; c<m_cols; ++c) {
+			const TableCell & sourceCell = m_cells[c][r];
+			TableExportCell & targetCell = model.m_cells[r][c];
+
+			targetCell.m_text = sourceCell.text();
+			targetCell.m_alignment = sourceCell.alignment();
+			targetCell.m_backgroundColor = sourceCell.backgroundColor();
+			targetCell.m_verticalText = sourceCell.verticalText();
+			targetCell.m_leftMargin = sourceCell.leftMargin();
+			targetCell.m_rightMargin = sourceCell.rightMargin();
+			targetCell.m_topMargin = sourceCell.topMargin();
+			targetCell.m_bottomMargin = sourceCell.bottomMargin();
+			targetCell.m_verticalOffset = sourceCell.verticalOffset();
+			targetCell.m_leftBorderWidth = sourceCell.borderWidth(TableCell::LeftBorder);
+			targetCell.m_rightBorderWidth = sourceCell.borderWidth(TableCell::RightBorder);
+			targetCell.m_topBorderWidth = sourceCell.borderWidth(TableCell::TopBorder);
+			targetCell.m_bottomBorderWidth = sourceCell.borderWidth(TableCell::BottomBorder);
+
+			unsigned int rowSpan = 1;
+			unsigned int colSpan = 1;
+			bool covered = false;
+			bool isMergeOrigin = false;
+			const bool validCell = cellSpan(c, r, rowSpan, colSpan, covered, isMergeOrigin);
+			Q_ASSERT(validCell);
+			Q_UNUSED(validCell);
+			targetCell.m_rowSpan = rowSpan;
+			targetCell.m_colSpan = colSpan;
+			targetCell.m_covered = covered;
+			targetCell.m_isMergeOrigin = isMergeOrigin;
+		}
+	}
+
+	return model;
+}
+
+bool Table::setFromExportModel(const TableExportModel& model) {
+	if(model.m_rows != model.m_cells.size())
+		return false;
+	for(size_t r=0; r<model.m_cells.size(); ++r) {
+		if(model.m_cells[r].size() != model.m_cols)
+			return false;
+	}
+	if(!model.m_columnFormats.empty() && model.m_columnFormats.size() != model.m_cols)
+		return false;
+	if(!model.m_rowFormats.empty() && model.m_rowFormats.size() != model.m_rows)
+		return false;
+
+	clear();
+	setColumnsRows(model.m_cols, model.m_rows, model.m_headerRows);
+	m_size = model.m_size;
+	m_spacing = model.m_spacing;
+	m_margin = model.m_margin;
+	m_outerFrameWidth = model.m_outerFrameWidth;
+	m_innerFrameWidth = model.m_innerFrameWidth;
+	m_background = model.m_background;
+	m_textDocument->setDefaultFont(model.m_defaultFont);
+	m_textDocument->setDefaultStyleSheet(model.m_defaultStyleSheet);
+
+	if(model.m_columnFormats.size() == m_cols) {
+		for(unsigned int c=0; c<m_cols; ++c) {
+			const TableExportSizeFormat & src = model.m_columnFormats[c];
+			m_columnWidths[c].m_size = src.m_size;
+			m_columnWidths[c].m_fixedSize = src.m_fixedSize;
+			m_columnWidths[c].m_format = src.m_format;
+		}
+	}
+	if(model.m_rowFormats.size() == m_rows) {
+		for(unsigned int r=0; r<m_rows; ++r) {
+			const TableExportSizeFormat & src = model.m_rowFormats[r];
+			m_rowHeights[r].m_size = src.m_size;
+			m_rowHeights[r].m_fixedSize = src.m_fixedSize;
+			m_rowHeights[r].m_format = src.m_format;
+		}
+	}
+
+	for(unsigned int r=0; r<m_rows; ++r) {
+		for(unsigned int c=0; c<m_cols; ++c) {
+			const TableExportCell & sourceCell = model.m_cells[r][c];
+			TableCell & targetCell = m_cells[c][r];
+			targetCell.setText(sourceCell.m_text);
+			targetCell.setAlignment(sourceCell.m_alignment);
+			targetCell.setBackgroundColor(sourceCell.m_backgroundColor);
+			targetCell.setVerticalText(sourceCell.m_verticalText);
+			targetCell.setLeftMargin(sourceCell.m_leftMargin);
+			targetCell.setRightMargin(sourceCell.m_rightMargin);
+			targetCell.setTopMargin(sourceCell.m_topMargin);
+			targetCell.setBottomMargin(sourceCell.m_bottomMargin);
+			targetCell.setVerticalOffset(sourceCell.m_verticalOffset);
+			targetCell.setBorderWidth(TableCell::LeftBorder, sourceCell.m_leftBorderWidth);
+			targetCell.setBorderWidth(TableCell::RightBorder, sourceCell.m_rightBorderWidth);
+			targetCell.setBorderWidth(TableCell::TopBorder, sourceCell.m_topBorderWidth);
+			targetCell.setBorderWidth(TableCell::BottomBorder, sourceCell.m_bottomBorderWidth);
+			targetCell.setMerged(false);
+		}
+	}
+
+	m_mergedCells.clear();
+	for(unsigned int r=0; r<m_rows; ++r) {
+		for(unsigned int c=0; c<m_cols; ++c) {
+			const TableExportCell & sourceCell = model.m_cells[r][c];
+			if(!sourceCell.m_isMergeOrigin)
+				continue;
+			if(sourceCell.m_rowSpan <= 1 && sourceCell.m_colSpan <= 1)
+				continue;
+			if(c + sourceCell.m_colSpan > m_cols || r + sourceCell.m_rowSpan > m_rows)
+				return false;
+			if(!mergeCells(c, r, sourceCell.m_colSpan, sourceCell.m_rowSpan))
+				return false;
+		}
+	}
+
+	m_adjusted = false;
+	emit changed();
+	return true;
+}
+
+QJsonObject Table::exportModelToJson(const TableExportModel& model) {
+	QJsonObject root;
+	root.insert(QStringLiteral("version"), 1);
+	root.insert(QStringLiteral("rows"), static_cast<int>(model.m_rows));
+	root.insert(QStringLiteral("cols"), static_cast<int>(model.m_cols));
+	root.insert(QStringLiteral("headerRows"), static_cast<int>(model.m_headerRows));
+	root.insert(QStringLiteral("sizeWidth"), model.m_size.width());
+	root.insert(QStringLiteral("sizeHeight"), model.m_size.height());
+	root.insert(QStringLiteral("spacing"), model.m_spacing);
+	root.insert(QStringLiteral("margin"), model.m_margin);
+	root.insert(QStringLiteral("outerFrameWidth"), model.m_outerFrameWidth);
+	root.insert(QStringLiteral("innerFrameWidth"), model.m_innerFrameWidth);
+	root.insert(QStringLiteral("background"), model.m_background.name(QColor::HexArgb));
+	root.insert(QStringLiteral("defaultFont"), model.m_defaultFont.toString());
+	root.insert(QStringLiteral("defaultStyleSheet"), model.m_defaultStyleSheet);
+
+	QJsonArray columnFormats;
+	for(const auto & format : model.m_columnFormats)
+		columnFormats.append(toJson(format));
+	root.insert(QStringLiteral("columnFormats"), columnFormats);
+
+	QJsonArray rowFormats;
+	for(const auto & format : model.m_rowFormats)
+		rowFormats.append(toJson(format));
+	root.insert(QStringLiteral("rowFormats"), rowFormats);
+
+	QJsonArray rows;
+	for(const auto & row : model.m_cells) {
+		QJsonArray cols;
+		for(const auto & cell : row)
+			cols.append(toJson(cell));
+		rows.append(cols);
+	}
+	root.insert(QStringLiteral("cells"), rows);
+	return root;
+}
+
+bool Table::exportModelFromJson(const QJsonObject& json, TableExportModel& model) {
+	const int rows = json.value(QStringLiteral("rows")).toInt(-1);
+	const int cols = json.value(QStringLiteral("cols")).toInt(-1);
+	if(rows < 0 || cols < 0)
+		return false;
+
+	TableExportModel parsed;
+	parsed.m_rows = static_cast<unsigned int>(rows);
+	parsed.m_cols = static_cast<unsigned int>(cols);
+	parsed.m_headerRows = static_cast<unsigned int>(std::max(0, json.value(QStringLiteral("headerRows")).toInt(0)));
+	parsed.m_size = QSize(json.value(QStringLiteral("sizeWidth")).toInt(0), json.value(QStringLiteral("sizeHeight")).toInt(0));
+	parsed.m_spacing = json.value(QStringLiteral("spacing")).toDouble(0);
+	parsed.m_margin = json.value(QStringLiteral("margin")).toDouble(0);
+	parsed.m_outerFrameWidth = json.value(QStringLiteral("outerFrameWidth")).toDouble(0);
+	parsed.m_innerFrameWidth = json.value(QStringLiteral("innerFrameWidth")).toDouble(0);
+	parsed.m_background = QColor(json.value(QStringLiteral("background")).toString(QStringLiteral("#00000000")));
+	parsed.m_defaultFont.fromString(json.value(QStringLiteral("defaultFont")).toString());
+	parsed.m_defaultStyleSheet = json.value(QStringLiteral("defaultStyleSheet")).toString();
+
+	const QJsonArray columnFormats = json.value(QStringLiteral("columnFormats")).toArray();
+	parsed.m_columnFormats.reserve(columnFormats.size());
+	for(int i=0; i<columnFormats.size(); ++i) {
+		TableExportSizeFormat format;
+		if(!fromJson(columnFormats[i].toObject(), format))
+			return false;
+		parsed.m_columnFormats.push_back(format);
+	}
+
+	const QJsonArray rowFormats = json.value(QStringLiteral("rowFormats")).toArray();
+	parsed.m_rowFormats.reserve(rowFormats.size());
+	for(int i=0; i<rowFormats.size(); ++i) {
+		TableExportSizeFormat format;
+		if(!fromJson(rowFormats[i].toObject(), format))
+			return false;
+		parsed.m_rowFormats.push_back(format);
+	}
+
+	const QJsonArray jsonRows = json.value(QStringLiteral("cells")).toArray();
+	if(jsonRows.size() != rows)
+		return false;
+	parsed.m_cells.resize(parsed.m_rows, std::vector<TableExportCell>(parsed.m_cols));
+	for(int r=0; r<jsonRows.size(); ++r) {
+		const QJsonArray jsonCols = jsonRows[r].toArray();
+		if(jsonCols.size() != cols)
+			return false;
+		for(int c=0; c<jsonCols.size(); ++c) {
+			TableExportCell cell;
+			if(!fromJson(jsonCols[c].toObject(), cell))
+				return false;
+			parsed.m_cells[r][c] = cell;
+		}
+	}
+
+	model = parsed;
+	return true;
+}
+
+QByteArray Table::exportModelToJsonBytes(const TableExportModel& model, bool compact) {
+	const QJsonObject json = exportModelToJson(model);
+	const QJsonDocument doc(json);
+	return doc.toJson(compact ? QJsonDocument::Compact : QJsonDocument::Indented);
+}
+
+bool Table::exportModelFromJsonBytes(const QByteArray& data, TableExportModel& model) {
+	QJsonParseError parseError;
+	const QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
+	if(parseError.error != QJsonParseError::NoError || !doc.isObject())
+		return false;
+	return exportModelFromJson(doc.object(), model);
 }
 
 qreal Table::columnSize(unsigned int col) const {
@@ -795,8 +1177,11 @@ void  Table::calcHorizontalLines() {
 
 			// width for border lines
 			qreal hw = currentCell.borderWidth(TableCell::TopBorder);
-			if( r > 0)
-				hw = std::max(hw, m_cells[c][r - 1].borderWidth(TableCell::BottomBorder));
+			QColor hcolor = currentCell.borderColor();
+			if( r > 0 && m_cells[c][r - 1].borderWidth(TableCell::BottomBorder) > hw) {
+				hw = m_cells[c][r - 1].borderWidth(TableCell::BottomBorder);
+				hcolor = m_cells[c][r - 1].borderColor();
+			}
 
 			int mindex = mergeIndex(c, r);
 			if( mindex != -1) {
@@ -807,6 +1192,7 @@ void  Table::calcHorizontalLines() {
 
 			m_HLines[c][r] = LineProperties(QLineF(crect.topLeft(), crect.topRight()));
 			m_HLines[c][r].m_width = hw;
+			m_HLines[c][r].m_color = hcolor;
 		}
 	}
 
@@ -816,6 +1202,7 @@ void  Table::calcHorizontalLines() {
 		const QRectF& crect = currentCell.cellRect();
 		m_HLines[c][m_rows] = LineProperties(QLineF(crect.bottomLeft(), crect.bottomRight()));
 		m_HLines[c][m_rows].m_width = currentCell.borderWidth(TableCell::BottomBorder);
+		m_HLines[c][m_rows].m_color = currentCell.borderColor();
 	}
 }
 
@@ -829,8 +1216,11 @@ void  Table::calcVerticalLines() {
 
 			// width for border lines
 			qreal vw = currentCell.borderWidth(TableCell::LeftBorder);
-			if( c > 0)
-				vw = std::max(vw, m_cells[c - 1][r].borderWidth(TableCell::RightBorder));
+			QColor vcolor = currentCell.borderColor();
+			if( c > 0 && m_cells[c - 1][r].borderWidth(TableCell::RightBorder) > vw) {
+				vw = m_cells[c - 1][r].borderWidth(TableCell::RightBorder);
+				vcolor = m_cells[c - 1][r].borderColor();
+			}
 
 			int mindex = mergeIndex(c, r);
 			if( mindex != -1) {
@@ -839,6 +1229,7 @@ void  Table::calcVerticalLines() {
 			}
 
 			m_VLines[c][r].m_width = vw;
+			m_VLines[c][r].m_color = vcolor;
 		}
 	}
 
@@ -848,6 +1239,7 @@ void  Table::calcVerticalLines() {
 		const QRectF& crect = currentCell.cellRect();
 		m_VLines[m_cols][r] = LineProperties(QLineF(crect.topRight(), crect.bottomRight()));
 		m_VLines[m_cols][r].m_width = currentCell.borderWidth(TableCell::RightBorder);
+		m_VLines[m_cols][r].m_color = currentCell.borderColor();
 	}
 }
 
@@ -938,7 +1330,10 @@ void Table::adjust(QPaintDevice* paintDevice) {
 
 	m_textDocument->documentLayout()->setPaintDevice(paintDevice);
 	QScreen *screen = QGuiApplication::primaryScreen();
-	m_scale = paintDevice->logicalDpiX() / screen->logicalDotsPerInchX();
+	if (screen == nullptr || screen->logicalDotsPerInchX() <= 0.0)
+		m_scale = 1.0;
+	else
+		m_scale = paintDevice->logicalDpiX() / screen->logicalDotsPerInchX();
 
 	setPaintProperties();
 
@@ -1105,6 +1500,23 @@ void Table::paintCellText(unsigned int col, unsigned int row, QPainter* painter,
 			ypos = (mrt.height() - textHeight) / 2.0 + ypos;
 
 	}
+	// A cell whose text needs more than one line is laid out at its natural width, which is the width of its
+	// widest line. Moving that block right or centering it therefore leaves the shorter lines hanging at the
+	// left edge of the block - a right aligned two line header has its second line under the start of the
+	// first instead of under its end. Giving the document the full cell width lets the text option align
+	// every line on its own. For a single line cell both routes end on the same pixel.
+	const bool alignInDocument = !currentCell.verticalText() && !tooLarge &&
+			(align.testFlag(Qt::AlignRight) || align.testFlag(Qt::AlignHCenter) ||
+			 align.testFlag(Qt::AlignCenter));
+
+	if(!currentCell.verticalText() && alignInDocument) {
+		xpos = maxTextRect.left();
+		textWidth = maxWidth;
+		if( align.testFlag(Qt::AlignBottom))
+			ypos = maxTextRect.bottom() - textHeight;
+		if( align.testFlag(Qt::AlignVCenter))
+			ypos = (maxTextRect.height() - textHeight) / 2.0 + maxTextRect.top();
+	}
 	else {
 		if( align.testFlag(Qt::AlignHCenter) || align.testFlag(Qt::AlignCenter))
 			xpos = xpos + (maxWidth - textWidth) / 2.0;
@@ -1129,10 +1541,8 @@ void Table::paintCellText(unsigned int col, unsigned int row, QPainter* painter,
 		m_textDocument->setTextWidth(textWidth);
 	m_textDocument->setDocumentMargin(0);
 	text = "<meta charset=\"utf-8\"/>" + text;
-	// m_textDocument->setDefaultStyleSheet("color: black;");
-	// qDebug() << "Default style sheet: " << m_textDocument->defaultStyleSheet();
-
 	m_textDocument->setHtml(text);
+//	m_textDocument->setDefaultStyleSheet("h1 {font-family:Times; font-weight:normal; font-size: large;}");
 	m_textDocument->idealWidth();		// forces creating of layout and text lines
 
 	painter->save();
@@ -1142,7 +1552,13 @@ void Table::paintCellText(unsigned int col, unsigned int row, QPainter* painter,
 	QTextOption option = m_textDocument->defaultTextOption();
 	QTextOption optionOrg = option;
 	option.setAlignment(align);
-
+	// The option was built but never applied, so a multi line cell ignored its alignment entirely. It only
+	// has an effect together with the full cell width set above; a document laid out at its natural width
+	// has no room to move a line.
+	if(alignInDocument) {
+		m_textDocument->setDefaultTextOption(option);
+		m_textDocument->setHtml(text);
+	}
 
 	// MIND: DO NOT REMOVE THIS!
 	// This has been added due to the fact, that drawContents() is buggy
@@ -1155,8 +1571,6 @@ void Table::paintCellText(unsigned int col, unsigned int row, QPainter* painter,
 		QRectF rect = maxTextRect.translated(-maxTextRect.x(), -maxTextRect.y());
 		if(currentCell.verticalText())
 			rect = rect.transposed();
-		// painter->setBrush(Qt::black);
-		// m_textDocument->drawContents(painter, rect);
 
 		painter->save();
 		QAbstractTextDocumentLayout::PaintContext ctx;
@@ -1196,6 +1610,7 @@ void Table::paintCellRects(QPainter* painter, const QPointF& pos) {
 
 	QPen pen = painter->pen();
 	pen.setJoinStyle(Qt::MiterJoin);
+	const QColor painterColor = pen.color();
 
 	// draw horizontal lines
 	for( int c=0; c<m_HLines.size(); ++c) {
@@ -1203,6 +1618,7 @@ void Table::paintCellRects(QPainter* painter, const QPointF& pos) {
 			qreal w = m_HLines[c][r].m_width * m_scale;
 			if( w > 0) {
 				pen.setWidthF(w);
+				pen.setColor(m_HLines[c][r].m_color.isValid() ? m_HLines[c][r].m_color : painterColor);
 				painter->setPen(pen);
 				painter->drawLine(m_HLines[c][r].m_line.translated(pos));
 			}
@@ -1215,6 +1631,7 @@ void Table::paintCellRects(QPainter* painter, const QPointF& pos) {
 			qreal w = m_VLines[c][r].m_width * m_scale;
 			if( w > 0) {
 				pen.setWidthF(w);
+				pen.setColor(m_VLines[c][r].m_color.isValid() ? m_VLines[c][r].m_color : painterColor);
 				painter->setPen(pen);
 				painter->drawLine(m_VLines[c][r].m_line.translated(pos));
 			}
@@ -1294,8 +1711,10 @@ std::vector<unsigned int> Table::fittingTableRows(QPaintDevice* , qreal hfirst, 
 
 	QSizeF size = tableSize();
 
+	// index of the LAST row, like every other entry this function returns - it used to be the row COUNT,
+	// which nobody noticed because fittingTables() short circuited this case
 	if(size.height() <= hfirst)
-		return std::vector<unsigned int>(1, m_rows);
+		return std::vector<unsigned int>(1, m_rows - 1);
 
 	qreal headerHeight = 0;
 	for(unsigned int i=0; i<m_headerRows; ++i) {
@@ -1309,11 +1728,11 @@ std::vector<unsigned int> Table::fittingTableRows(QPaintDevice* , qreal hfirst, 
 		qreal currentHeight = m_cells[0][i].cellRect().height();
 		dividedTableHeight += currentHeight;
 		if(res.size() == 0 && (dividedTableHeight + m_outerFrameWidth) >= hfirst) {
-			res.push_back(i-1);
+			res.push_back(i > 0 ? i-1 : 0);
 			dividedTableHeight = headerHeight + currentHeight;
 		}
 		else if(res.size() > 0 && (dividedTableHeight + m_outerFrameWidth) >= hrest) {
-			res.push_back(i-1);
+			res.push_back(i > 0 ? i-1 : 0);
 			dividedTableHeight = headerHeight + currentHeight;
 		}
 	}
@@ -1324,18 +1743,26 @@ std::vector<unsigned int> Table::fittingTableRows(QPaintDevice* , qreal hfirst, 
 std::vector<Table*> Table::fittingTables(QPaintDevice* paintDevice, qreal hfirst, qreal hrest) {
 	std::vector<unsigned int> tableRows = fittingTableRows(paintDevice, hfirst, hrest);
 	std::vector<Table*> res;
-	if(tableRows.size() == 1) {
-		res.push_back(this);
-		return res;
-	}
 
+	// EVERY table returned here is freshly created and owned by the caller - ReportFrameTablePart deletes
+	// it. This used to return 'this' when the table needed no splitting, which handed out the address of a
+	// member subobject of the calling frame; deleting that is not a double free of a heap block but a free
+	// of a pointer that was never allocated, and it wrecks the allocator arena. The damage then surfaced
+	// somewhere else entirely - typically in the next table layout or when the owning frame was destroyed.
+	// A chunk is worth a page only if it carries at least one DATA row - createSubTable() repeats the header
+	// rows in every sub table anyway, so a chunk of header rows alone would print a page with a bare table
+	// head. The lower bound used to be 'endRow > startRow', which also dropped a last chunk of exactly one
+	// row - and that row was then missing from the document, because nothing follows it.
 	int startRow = 0;
-	for(unsigned int i=0; i<tableRows.size(); ++i) {
+	for(int i=0; i<(int)tableRows.size(); ++i) {
 		int endRow = tableRows[i];
-		if(endRow > startRow) {
-			res.push_back(createSubTable(startRow, endRow));
-			Q_ASSERT(res.back() != nullptr);
-			res.back()->adjust(paintDevice);
+		if(endRow >= startRow && endRow >= (int)m_headerRows) {
+			Table * subTable = createSubTable(startRow, endRow);
+			Q_ASSERT(subTable != nullptr);
+			if(subTable == nullptr)
+				continue;			// empty table, see createSubTable()
+			subTable->adjust(paintDevice);
+			res.push_back(subTable);
 			startRow = endRow + 1;
 		}
 	}
@@ -1400,6 +1827,26 @@ Table* Table::createSubTable(unsigned int startRow, unsigned int endRow) {
 			++newTableRow;
 		}
 	}
+
+	// The sub table repeats the header rows, the data rows startRow..endRow follow them. A merge can
+	// only be carried over if it lies completely inside one of those two blocks.
+	unsigned int realStartRow = std::max(startRow, m_headerRows);
+	for(const MergedCells & mc : m_mergedCells) {
+		unsigned int firstRow, lastRow;
+		if(mc.lastRow < m_headerRows) {
+			firstRow = mc.firstRow;
+			lastRow = mc.lastRow;
+		}
+		else if(mc.firstRow >= realStartRow && mc.lastRow <= endRow) {
+			firstRow = m_headerRows + (mc.firstRow - realStartRow);
+			lastRow = m_headerRows + (mc.lastRow - realStartRow);
+		}
+		else
+			continue;	// straddles the split
+		table->m_mergedCells.push_back(MergedCells(mc.firstCol, firstRow, mc.lastCol, lastRow));
+		table->m_mergedCells.back().m_verticalText = mc.m_verticalText;
+	}
+
 	return table;
 }
 

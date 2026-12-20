@@ -41,6 +41,7 @@
 
 #include <QtExt_ConstructionLayer.h>
 #include <QtExt_ConstructionGraphicsSceneBase.h>
+
 #include "QtExt_global.h"
 
 namespace QtExt {
@@ -75,6 +76,9 @@ public:
 
 	/*! Set visibility of toolbar widget.*/
 	void setToolbarVisible(bool visible);
+
+	/*! Enable vertical (rotated) boundary labels. Call before setData(). */
+	void setVerticalBoundaryLabels(bool vertical);
 
 	/*! Set the background color for calculating font and line colors.
 		The background color itself will not be changed.

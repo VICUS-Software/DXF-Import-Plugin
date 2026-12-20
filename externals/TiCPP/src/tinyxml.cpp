@@ -36,6 +36,9 @@ distribution.
 #endif // _WIN32
 
 #ifdef TIXML_USE_IBK_EXTENSIONS
+#include <charconv>
+#include <cmath>
+
 #include <IBK_StringUtils.h>
 #endif // TIXML_USE_IBK_EXTENSIONS
 
@@ -1107,6 +1110,39 @@ void TiXmlElement::readIBKParameterElement( const TiXmlElement * element, std::s
 }
 
 
+/*! Writes all values separated by (and terminated with) a space, same format as std::ostream with default
+	precision (%g with 6 digits). Uses std::to_chars where available, which is much faster than streams for
+	large vectors (e.g. hourly splines).
+*/
+static std::string doubleVectorToString(const std::vector<double> & data) {
+#if defined(__cpp_lib_to_chars)
+	std::string str;
+	str.reserve(data.size()*10);
+	char buf[32];
+	for (double val : data) {
+		// integers below 1e6 print the same with %g, the integer conversion is much faster (e.g. time points);
+		// range check first (also false for NaN), -0 must keep its sign
+		int ival = 0;
+		bool isInt = val > -1e6 && val < 1e6;
+		if (isInt) {
+			ival = static_cast<int>(val);
+			isInt = ival == val && (ival != 0 || !std::signbit(val));
+		}
+		std::to_chars_result res = isInt ? std::to_chars(buf, buf + sizeof(buf), ival)
+										 : std::to_chars(buf, buf + sizeof(buf), val, std::chars_format::general, 6);
+		str.append(buf, res.ptr);
+		str.push_back(' ');
+	}
+	return str;
+#else
+	std::stringstream para;
+	for (unsigned int i=0; i<data.size(); ++i)
+		para << data[i] << " ";
+	return para.str();
+#endif
+}
+
+
 void TiXmlElement::appendIBKUnitVectorElement( TiXmlElement * parent,
 										  const std::string & name,
 										  const std::string & unit,
@@ -1125,10 +1161,7 @@ void TiXmlElement::appendIBKUnitVectorElement( TiXmlElement * parent,
 	if (!useEmbeddedForm)
 		xmlElement->SetAttribute("name", name);
 	xmlElement->SetAttribute("unit", unit);
-	std::stringstream para;
-	for (unsigned int i=0; i<data.size(); ++i)
-		para << data[i] << " ";
-	TiXmlText * text = new TiXmlText( para.str() );
+	TiXmlText * text = new TiXmlText( doubleVectorToString(data) );
 	xmlElement->LinkEndChild( text );
 }
 
@@ -1237,10 +1270,7 @@ void TiXmlElement::appendIBKVectorElement( TiXmlElement * parent,
 	TiXmlElement * xmlElement = new TiXmlElement( name );
 	parent->LinkEndChild(xmlElement);
 
-	std::stringstream para;
-	for (unsigned int i=0; i<data.size(); ++i)
-		para << data[i] << " ";
-	TiXmlText * text = new TiXmlText( para.str() );
+	TiXmlText * text = new TiXmlText( doubleVectorToString(data) );
 	xmlElement->LinkEndChild( text );
 }
 

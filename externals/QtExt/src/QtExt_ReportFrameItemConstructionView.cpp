@@ -42,7 +42,7 @@
 
 namespace QtExt {
 
-ReportFrameItemConstructionView::ReportFrameItemConstructionView(const ConstructionViewSetup& constructionViewSetup, QPaintDevice* paintDevice,
+ReportFrameItemConstructionView::ReportFrameItemConstructionView(const ConstructionViewSetup1D& constructionViewSetup, QPaintDevice* paintDevice,
 																 double width, bool horizontal, double spaceAfter, double spaceBefore, bool canPageBreakAfter) :
 	ReportFrameItemBase(paintDevice, width, spaceAfter, spaceBefore, canPageBreakAfter),
 	m_constructionScene(nullptr)
@@ -52,6 +52,8 @@ ReportFrameItemConstructionView::ReportFrameItemConstructionView(const Construct
 	else
 		m_constructionScene = new ConstructionGraphicsSceneVertical(false, paintDevice);
 	double height = constructionViewSetup.m_height <= 0 ? width / 2.0 : constructionViewSetup.m_height;
+//	width *= constructionViewSetup.m_resolution;
+//	height *= constructionViewSetup.m_resolution;
 	m_currentRect = QRect(0,0,width, height);
 	for(const auto& line : constructionViewSetup.m_lineMarker) {
 		m_constructionScene->addLinemarker(line);
@@ -75,6 +77,15 @@ void ReportFrameItemConstructionView::setCurrentRect() {
 void ReportFrameItemConstructionView::drawItem(QPainter* painter, QPointF& pos) {
 	QRect drect(pos.x(), pos.y(), m_currentRect.width(), m_currentRect.height());
 	m_constructionScene->render(painter, drect);
+}
+
+void ReportFrameItemConstructionView::appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const {
+	SemanticBlock block;
+	block.m_type = SemanticBlockType::Figure;
+	block.m_subType = QStringLiteral("ReportFrameItemConstructionView");
+	block.m_caption = QStringLiteral("Construction sketch.");
+	renderItemToPng(block.m_imagePng);
+	blocks.push_back(block);
 }
 
 } // namespace QtExt

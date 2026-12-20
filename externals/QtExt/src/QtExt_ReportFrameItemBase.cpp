@@ -35,11 +35,23 @@
 
 #include "QtExt_ReportFrameItemBase.h"
 
+#include <algorithm>
+#include <cmath>
 #include <typeinfo>
 
+#include <QBuffer>
+#include <QImage>
 #include <QPainter>
 
 namespace QtExt {
+
+namespace {
+
+int dpiToDotsPerMeter(int dpi) {
+	return dpi > 0 ? static_cast<int>(std::round(dpi / 0.0254)) : 0;
+}
+
+}
 
 ReportFrameItemBase::ReportFrameItemBase(QPaintDevice* paintDevice, double width, double spaceAfter, double spaceBefore, bool canPageBreakAfter) :
 	m_paintDevice(paintDevice),
@@ -63,6 +75,7 @@ QRectF ReportFrameItemBase::rect() {
 }
 
 void ReportFrameItemBase::draw(QPainter* painter, QPointF& pos) {
+	// before the item, because setEndPos() moves pos past it
 	if(m_drawItemRect) {
 		painter->save();
 		QPen pen(Qt::red);
@@ -70,6 +83,7 @@ void ReportFrameItemBase::draw(QPainter* painter, QPointF& pos) {
 		double height = m_currentRect.height() + m_spaceBefore + m_spaceAfter;
 		QRectF rect(m_xPos, pos.y(), m_currentRect.width(), height);
 		painter->drawRect(rect);
+		painter->restore();
 	}
 
 	setStartPos(pos);
@@ -87,12 +101,53 @@ void ReportFrameItemBase::setNoYStep(bool noYStep) {
 		m_canPageBreakAfter = false;
 }
 
+bool ReportFrameItemBase::noYStep() const {
+	return m_noYStep;
+}
+
 std::string ReportFrameItemBase::posText() const {
 	std::string res = typeid(*this).name() + std::string("\n");
 	res += "b: " + std::to_string(m_spaceBefore) + "\n";
 	res += "h: " + std::to_string(m_currentRect.height()) + "\n";
 	res += "a: " + std::to_string(m_spaceAfter) + "\n\n";
 	return res;
+}
+
+void ReportFrameItemBase::appendSemanticBlocks(std::vector<SemanticBlock> & blocks) const {
+	SemanticBlock block;
+	block.m_type = SemanticBlockType::Unsupported;
+	block.m_subType = typeid(*this).name();
+	blocks.push_back(block);
+}
+
+bool ReportFrameItemBase::renderItemToPng(QByteArray & pngData) const {
+	auto * self = const_cast<ReportFrameItemBase*>(this);
+	self->setCurrentRect();
+
+	const int width = std::max(1, static_cast<int>(self->m_currentRect.width()));
+	const int height = std::max(1, static_cast<int>(self->m_currentRect.height()));
+
+	QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
+	image.fill(Qt::white);
+	if(self->m_paintDevice != nullptr) {
+		const int dotsPerMeterX = dpiToDotsPerMeter(self->m_paintDevice->logicalDpiX());
+		const int dotsPerMeterY = dpiToDotsPerMeter(self->m_paintDevice->logicalDpiY());
+		if(dotsPerMeterX > 0)
+			image.setDotsPerMeterX(dotsPerMeterX);
+		if(dotsPerMeterY > 0)
+			image.setDotsPerMeterY(dotsPerMeterY);
+	}
+
+	QPainter painter(&image);
+	QPointF pos(0, 0);
+	self->drawItem(&painter, pos);
+	painter.end();
+
+	pngData.clear();
+	QBuffer buffer(&pngData);
+	if(!buffer.open(QIODevice::WriteOnly))
+		return false;
+	return image.save(&buffer, "PNG");
 }
 
 
@@ -106,10 +161,6 @@ void ReportFrameItemBase::setInternals(ReportFrameItemBase* item) const {
 	item->m_spaceAfter = m_spaceAfter;
 	item->m_xPos = m_xPos;
 	item->m_canPageBreakAfter = m_canPageBreakAfter;
-}
-
-bool ReportFrameItemBase::noYStep() const {
-	return m_noYStep;
 }
 
 

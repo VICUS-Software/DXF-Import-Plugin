@@ -42,6 +42,7 @@
 #include <IBK_math.h>
 
 #include <QtExt_Constants.h>
+
 #include "QtExt_global.h"
 
 namespace QtExt {

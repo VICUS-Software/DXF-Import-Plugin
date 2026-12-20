@@ -44,9 +44,10 @@
 #include <QPrinter>
 #include <QResizeEvent>
 
-#include "QtExt_global.h"
 #include "QtExt_ConstructionGraphicsSceneBase.h"
 #include "QtExt_ConstructionLayer.h"
+
+#include "QtExt_global.h"
 
 namespace QtExt {
 
@@ -96,6 +97,10 @@ public:
 		\param LayerIndex Index of layer to be marked starting with 0. Set -1 to unmark the construction.*/
 	void markLayer(int layerIndex);
 
+	/*! Change the layer color.
+		\param LayerIndex Index of layer to be marked starting with 0. Set -1 to unmark the construction.*/
+	void changeLayerColor(int layerIndex, const QColor& color);
+
 	/*! Clears content and scene.*/
 	void clear();
 
@@ -119,8 +124,9 @@ public:
 		return m_inputData;
 	}
 
-	QString	m_leftTopSideLabel;		///< label for left or top side
-	QString	m_rightBottomSideLabel; ///< label for right or bottom side
+	QString	m_leftTopSideLabel;				///< label for left or top side
+	QString	m_rightBottomSideLabel;			///< label for right or bottom side
+	bool	m_verticalBoundaryLabels = false;	///< if true, boundary labels are drawn vertically
 
 signals:
 	/*! Signal that contains selected layer or -1 if no layer is selected.*/
@@ -174,8 +180,7 @@ private slots:
 	void sceneDoubleClicked();
 
 private:
-	/*! Paintdevice. */
-	QPaintDevice*	m_device;
+	QPaintDevice*		m_device;					///< Paintdevice.
 
 	/*! Resolution of page (pixel per millimeter).*/
 	double			m_resolution;

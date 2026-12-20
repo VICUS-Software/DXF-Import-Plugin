@@ -36,20 +36,46 @@
 #include "QtExt_Style.h"
 
 #include <QVBoxLayout>
-//#include <QWidgetItemV2>
+#include <QFontMetrics>
+#include <QApplication>
+#include <QMargins>
+#include <QPainter>
+#include <QScreen>
+#include <QStyle>
 
-#include <QtExt_FeatureWidget.h>
+#include "QtExt_FeatureWidget.h"
 
 namespace QtExt {
+
+/*! Estimated frame and title bar of a window: the real ones are only known once the window is shown. */
+static QMargins windowFrameMargins(const QWidget * window) {
+	const int frameWidth = window->style()->pixelMetric(QStyle::PM_MdiSubWindowFrameWidth, nullptr, window);
+	const int titleBarHeight = window->style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, window);
+	return QMargins(frameWidth, titleBarHeight + frameWidth, frameWidth, frameWidth);
+}
+
 
 QString Style::EditFieldBackground						= "#f9f6c8";
 QString Style::AlternativeEditFieldBackground			= "#f9ffd8";
 QString Style::ErrorEditFieldBackground					= "#ff7777";
-QString Style::ReadOnlyEditFieldBackground				= "#d6e9ff";
+QString Style::ErrorEditFieldBorder						= "#c94040";
+QString Style::HighlightedEditFieldBackground			= "#dff3ea";
+QString Style::HighlightedEditFieldText					= "#0b5e45";
 
 QString Style::AlternativeBackgroundBright				= "#fff4b8";
 QString Style::AlternativeBackgroundDark				= "#ffe49d";
 QString Style::AlternativeBackgroundText				= "#760000";
+
+QString Style::ToolBoxPageBackground					= "#212124";
+QString Style::ToolBoxPageEdge							= "#3a3b3f";
+
+unsigned int Style::PANEL_BUTTON_SIZE = 14;
+unsigned int Style::SOUTH_PANEL_HEIGHT = 50;
+unsigned int Style::EAST_PANEL_WIDTH = 350;
+unsigned int Style::WEST_PANEL_WIDTH = 400;
+
+unsigned int Style::TABLE_VIEW_FONT_SIZE = 8;
+
 
 void Style::adjustContentWidget(QWidget * widget) {
 	QLayout * lay = dynamic_cast<QLayout *>(widget->layout());
@@ -67,6 +93,13 @@ void Style::adjustContentPropertyWidget(QWidget * widget) {
 	}
 }
 
+
+void Style::setup() {
+	if (qApp->primaryScreen() != nullptr && qApp->primaryScreen()->size().width() > 1920)
+		PANEL_BUTTON_SIZE = 26;
+	else
+		PANEL_BUTTON_SIZE = 18;
+}
 
 void Style::adjustFeatureWidget(FeatureWidget * widget) {
 	// A feature widget holds a single layout and a content widget
@@ -133,6 +166,74 @@ void Style::adjustScrollAreaWithFeaturePropertyWidgets(QWidget * widget) {
 			adjustFeaturePropertyWidget(fw);
 	}
 
+}
+
+
+QColor Style::mixColors(const QColor & a, const QColor & b, double t) {
+	return QColor::fromRgbF(float(a.redF() + (b.redF() - a.redF())*t),
+							float(a.greenF() + (b.greenF() - a.greenF())*t),
+							float(a.blueF() + (b.blueF() - a.blueF())*t), a.alphaF());
+}
+
+
+QIcon Style::solidIcon(const QIcon & icon, const QSize & size, const QColor & color, qreal devicePixelRatio) {
+	QPixmap pm = icon.pixmap(size, devicePixelRatio);
+	QPainter p(&pm);
+	p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+	p.fillRect(QRect(QPoint(0, 0), pm.size()), color);
+	p.end();
+	return QIcon(pm);
+}
+
+
+QRect Style::availableDialogArea(const QWidget * dialog) {
+	const QWidget * parent = dialog->parentWidget();
+	const QScreen * screen = (parent != nullptr) ? parent->window()->screen() : dialog->screen();
+	if (screen == nullptr)
+		screen = QGuiApplication::primaryScreen();
+	if (screen == nullptr)
+		return QRect();
+	return screen->availableGeometry().marginsRemoved(windowFrameMargins(dialog));
+}
+
+
+void Style::setMinimumSizeOnScreen(QWidget * dialog, double widthShare, double heightShare, const QSize & minimumSize) {
+	const QRect area = availableDialogArea(dialog);
+	if (area.isEmpty()) {
+		dialog->setMinimumSize(minimumSize);
+		return;
+	}
+	dialog->setMinimumSize(QSize(int(widthShare*area.width()), int(heightShare*area.height()))
+						   .expandedTo(minimumSize)
+						   .boundedTo(area.size()));
+}
+
+
+void Style::resizeToScreen(QWidget * dialog, double widthShare, double heightShare, const QSize & requiredSize) {
+	const QRect area = availableDialogArea(dialog);
+	if (area.isEmpty())
+		return; // keep the current size
+
+	// before the dialog is shown, its layout is not active yet and has not set the minimum size; it would only set it
+	// when the dialog is shown and then enlarge the dialog beyond the screen
+	if (dialog->layout() != nullptr)
+		dialog->layout()->activate();
+
+	// a minimum size that exceeds the screen would push the buttons out of sight
+	if (dialog->minimumWidth() > area.width() || dialog->minimumHeight() > area.height())
+		dialog->setMinimumSize(dialog->minimumSize().boundedTo(area.size()));
+
+	const QSize size = QSize(int(widthShare*area.width()), int(heightShare*area.height()))
+			.expandedTo(requiredSize)
+			.expandedTo(dialog->minimumSize())
+			.expandedTo(dialog->minimumSizeHint())
+			.boundedTo(area.size());
+	dialog->resize(size);
+
+	// the position of a window includes its frame
+	const QMargins frame = windowFrameMargins(dialog);
+	dialog->move(area.x() - frame.left() + (area.width() - size.width())/2,
+				 area.y() - frame.top() + (area.height() - size.height())/2);
 }
 
 } // namespace QtExt

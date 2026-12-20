@@ -36,6 +36,7 @@
 #include "QtExt_GraphicsRectItemWithHatch.h"
 #include "QtExt_RectHatchingFunctions.h"
 
+#include <QApplication>
 #include <QPainter>
 #include <QStyleOptionGraphicsItem>
 
@@ -59,6 +60,10 @@ namespace QtExt {
 		update(boundingRect());
 	}
 
+	void GraphicsRectItemWithHatch::setRotated(bool rotated) {
+		m_rotated = rotated;
+	}
+
 	void GraphicsRectItemWithHatch::paint(QPainter *painter,
 										  const QStyleOptionGraphicsItem *option,
 										  QWidget *widget)
@@ -67,11 +72,20 @@ namespace QtExt {
 		bool selected = option->state & QStyle::State_Selected;
 		myOption.state &= ~QStyle::State_Selected; // delete selected state in order to draw own one
 
+		// draw fill without border first
+		QPen savedPen = pen();
+
+		// TODO: Program crashes when passing Qt::NoPen to setPen()
+		/*
+		if (m_hatchingType != HT_NoHatch) {
+			setPen(Qt::NoPen);
+		}*/
+
 		QGraphicsRectItem::paint(painter, &myOption, widget);
+		setPen(savedPen);
 
 		if (m_hatchingType != HT_NoHatch) {
 
-			painter->setBrush(Qt::NoBrush);
 			painter->save();
 
 			painter->setPen(m_hatchPen);
@@ -105,24 +119,38 @@ namespace QtExt {
 					break;
 				}
 				case HT_InsulationHatch: {
-					drawInsulationHatch(painter, rect(), m_distance);
+					drawInsulationHatch(painter, rect(), m_distance, m_rotated);
 					break;
 				}
 				default: break;
 			}
 
 			painter->restore();
+
+			// draw only left/right border lines on top of hatching
+			painter->save();
+			painter->setPen(savedPen);
+			painter->setBrush(Qt::NoBrush);
+			QRectF r = rect();
+			painter->drawLine(QPointF(r.left(), r.top()), QPointF(r.left(), r.bottom()));
+			painter->drawLine(QPointF(r.right(), r.top()), QPointF(r.right(), r.bottom()));
+			painter->restore();
 		}
 
-		// draw own selection frame
+		// draw own selection: frame in the highlight color of the palette, so that the selection matches the
+		// selection in tables and is visible in light and dark themes
 		if( selected) {
+			const QColor highlight = (widget != nullptr) ? widget->palette().color(QPalette::Highlight)
+														 : QApplication::palette().color(QPalette::Highlight);
 			painter->save();
 			QPen selectionPen = pen();
 			qreal selwidth = selectionPen.widthF();
 			selwidth *= 3;
 			selectionPen.setWidthF(selwidth);
-			selectionPen.setColor(Qt::black);
+			selectionPen.setColor(highlight);
 			painter->setPen(selectionPen);
+			// frame only: the brush of the fill is still set and would cover hatching and tint
+			painter->setBrush(Qt::NoBrush);
 			painter->drawRect(rect());
 			painter->restore();
 		}
