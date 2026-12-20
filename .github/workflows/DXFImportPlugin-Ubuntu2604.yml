@@ -1,10 +1,12 @@
-name: Ubuntu 22.04 DXFImportPlugin
+name: Ubuntu 26.04 DXFImportPlugin
 
 on:
   # run nightly at 2:00 am
 
   # allow to be triggered on github webpage manually
   workflow_dispatch:
+  # called by the release workflow
+  workflow_call:
   # run whenever someone pushes data
   # WARNING: this may give excessive build times which need to be paid!
   push:
@@ -15,22 +17,24 @@ on:
 jobs:
   build:
 
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
 
     steps:
     - uses: actions/checkout@v4
       with:
         submodules: 'true'
+        
     - name: install qt6
-      run: sudo apt install qt6-base-dev qt6-svg-dev libgl1-mesa-dev libgdal-dev
-    - name: link submodule libraries
-      working-directory: externals
-      run: ./createLinuxSymlinks.sh
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qt6-base-dev qt6-svg-dev libgl1-mesa-dev libgdal-dev
+           
     - name: build
       working-directory: build/cmake
       run: ./build.sh release
+      
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: DXFImportPlugin_Ubuntu2204
+        name: DXFImportPlugin_Ubuntu2604
         path: bin/release/*.so

@@ -107,7 +107,7 @@ No unit test framework. Testing is done via the `DXFTestBed/` application which 
 
 ## CI
 
-GitHub Actions builds on Ubuntu 24.04, Windows VC 2022 and macOS (arm64, Qt 6.9.3 via aqtinstall, GDAL via Homebrew). Workflows are in `.github/workflows/`; the platform workflows are reusable (`workflow_call`). On macOS the plugin finds Qt and GDAL inside SIM-VICUS.app (`@executable_path/../Frameworks`), so it must be built against the same Qt and GDAL major version as SIM-VICUS.
+GitHub Actions builds on Ubuntu 26.04 (24.04 only on manual dispatch), Windows VC 2022 and macOS (arm64, Qt 6.9.3 via aqtinstall, GDAL via Homebrew). Workflows are in `.github/workflows/`; the platform workflows are reusable (`workflow_call`). On macOS the plugin finds Qt and GDAL inside SIM-VICUS.app (`@executable_path/../Frameworks`), so it must be built against the same Qt and GDAL major version as SIM-VICUS.
 
 ### Releases (CD)
 `DXFImportPlugin-Release.yml` runs on pushed tags `v*`: it checks that the tag matches `version` in `externals/DXFImportPlugin/src/metadata.json`, builds all platforms, packages one zip per platform (`DXFImportPlugin/` folder with the binary and `metafile.json`) and publishes a GitHub release. A manual run (workflow_dispatch) builds and packages without publishing.

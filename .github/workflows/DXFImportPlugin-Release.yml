@@ -32,7 +32,7 @@ jobs:
 
   linux:
     needs: check-version
-    uses: ./.github/workflows/DXFImportPlugin-Ubuntu2404.yml
+    uses: ./.github/workflows/DXFImportPlugin-Ubuntu2604.yml
 
   windows:
     needs: check-version
@@ -65,7 +65,7 @@ jobs:
           cp externals/DXFImportPlugin/src/metadata.json "$stage/metafile.json"
           (cd "stage/$2" && zip -r "../../dist/DXFImportPlugin-${VERSION}-$2.zip" DXFImportPlugin)
         }
-        package DXFImportPlugin_Ubuntu2404 linux-x64
+        package DXFImportPlugin_Ubuntu2604 linux-x64
         package DXFImportPlugin_win64      win64
         package DXFImportPlugin_macOS      macos-arm64
         ls -l dist

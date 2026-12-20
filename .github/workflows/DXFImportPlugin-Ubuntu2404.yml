@@ -5,14 +5,13 @@ on:
 
   # allow to be triggered on github webpage manually
   workflow_dispatch:
-  # called by the release workflow
-  workflow_call:
   # run whenever someone pushes data
   # WARNING: this may give excessive build times which need to be paid!
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  # disabled, superseded by the Ubuntu 26.04 build
+  # push:
+  #   branches: [ "main" ]
+  # pull_request:
+  #   branches: [ "main" ]
 
 jobs:
   build:
