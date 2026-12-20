@@ -11,11 +11,11 @@ DXFImportPlugin is a Qt-based plugin for importing DXF (AutoCAD Drawing Exchange
 ### Linux / macOS (CMake)
 ```bash
 cd build/cmake
-./build.sh                  # RelWithDebInfo (default), 8 CPUs
+./build.sh                  # RelWithDebInfo (default), all CPU cores
 ./build.sh release 4        # Release build, 4 CPUs
 ./build.sh debug            # Debug build
 ```
-The build output (`libDXFImportPlugin.so` on Linux, `libDXFImportPlugin.dylib` on macOS) is copied to `bin/release/`. Extra `-D...` arguments are passed to cmake.
+The build directory is `bb-<gcc|clang>-<debug|reldeb|release>` (same scheme as SIM-VICUS). The build output (`libDXFImportPlugin.so` on Linux, `libDXFImportPlugin.dylib` on macOS) is copied to `bin/release/`. Extra `-D...` arguments are passed to cmake.
 
 ### Windows (VC 2022 + Qt6)
 ```bat
@@ -75,6 +75,10 @@ The host app (SIM-VICUS) loads this plugin at runtime, calls `setLanguage()` for
 | **glm** | OpenGL Mathematics (matrix transforms) |
 | **clipper** | Polygon clipping |
 
+IBK, IBKMK, QtExt, TiCPP, glm and clipper are verbatim copies of the libraries in SIM-VICUS (upstream).
+Fix bugs there first and copy the library directories over; `externals/IBK/CMakeLists.pri` (Qt6 lookup via
+`vicus_find_qt_packages()`, OpenMP) is shared the same way.
+
 ### External Dependencies
 
 | Library | Purpose | How it is found |
@@ -84,7 +88,7 @@ The host app (SIM-VICUS) loads this plugin at runtime, calls `setLanguage()` for
 
 Build dependency order: IBK, IBKMK, TiCPP, glm, libdxfrw, QtExt → DXFImportPlugin
 
-### Required Qt5 Modules
+### Required Qt6 Modules
 Widgets, Xml, Svg, PrintSupport, Network, Concurrent
 
 ## Coding Conventions

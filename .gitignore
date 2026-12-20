@@ -65,3 +65,4 @@ lib_x64
 /bin/*/proj/
 /bin/*/gdal-data/
 /externals/gdal/lib/*.lib
+.DS_Store

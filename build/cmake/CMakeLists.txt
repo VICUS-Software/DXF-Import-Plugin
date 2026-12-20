@@ -14,6 +14,9 @@ project( DXFImportPlugin )
 # enable @rpath on MacOS
 cmake_policy(SET CMP0042 NEW)
 
+# use new OpenGL libs when having both new and legacy OpenGL libs on Linux
+cmake_policy(SET CMP0072 NEW)
+
 # -------------------------------------------------------------
 # MACRO definitions
 # -------------------------------------------------------------
@@ -56,10 +59,16 @@ if (NOT CMAKE_BUILD_TYPE)
 		"Choose the type of build, options are: None Debug Release RelWithDebInfo MinSizeRel." FORCE)
 endif (NOT CMAKE_BUILD_TYPE)
 
+# Qt6 requires C++17
+set( CMAKE_CXX_STANDARD 17 )
+set( CMAKE_CXX_STANDARD_REQUIRED ON )
+
 if (MSVC)
 
-	# add VC compiler-specific flags (NONMINMAX define, disable "unsafe" warnings, Qt6 requires /Zc:__cplusplus)
-	set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /D\"NOMINMAX\" /wd4996 /std:c++17 /Zc:__cplusplus /permissive-" )
+	# add VC compiler-specific flags (NONMINMAX define and disable "unsafe" warnings)
+	# /Zc:__cplusplus is required for Qt6 to detect C++17 correctly
+	# /permissive- enforces strict standard conformance needed for Qt 6.9
+	set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /D\"NOMINMAX\" /wd4996 /Zc:__cplusplus /permissive-" )
 
 else (MSVC)
 
@@ -68,17 +77,24 @@ else (MSVC)
 	# when building with gcc/icc add compile flag
 	if (APPLE)
 		#message( STATUS "Mac compiler ID = ${CMAKE_C_COMPILER_ID}" )
-		if ( CMAKE_C_COMPILER_ID MATCHES "GNU")
-			set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17" )
-		else ( CMAKE_C_COMPILER_ID MATCHES "GNU")
-			set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -stdlib=libc++" )
-		endif ( CMAKE_C_COMPILER_ID MATCHES "GNU")
-	else (APPLE)
-		set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17" )
+		if ( NOT CMAKE_C_COMPILER_ID MATCHES "GNU")
+			set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -stdlib=libc++" )
+		endif ( NOT CMAKE_C_COMPILER_ID MATCHES "GNU")
+		# Qt 6.9's qyieldcpu.h uses the ARM ACLE intrinsic __yield() without including <arm_acle.h>.
+		# Force-include it on Apple Silicon so the intrinsic is declared (recent clang turns the
+		# implicit declaration into a hard error).
+		if ( CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64" )
+			set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include arm_acle.h" )
+		endif ()
 	endif (APPLE)
 
 endif (MSVC)
 
+
+# -------------------------------------------------------------
+# Support for build flags and Qt6 macros
+# -------------------------------------------------------------
+include( ../../externals/IBK/CMakeLists.pri )
 
 # -------------------------------------------------------------
 # Packages
@@ -88,12 +104,10 @@ endif (MSVC)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 if (DISABLE_QT)
-	message("*** Building without Qt6 ***")
+	message(STATUS "Building without Qt")
 else (DISABLE_QT)
-	set(VICUS_QT_VERSION 6)
-	find_package(Qt6 REQUIRED COMPONENTS Widgets Xml Svg PrintSupport Network Concurrent)
-
-	message("*** Building with Qt6, Version ${Qt6Widgets_VERSION} ***")
+	# finds Qt6 and sets the Qt6<Component>_INCLUDE_DIRS variables used by the libraries
+	vicus_find_qt_packages(Widgets Xml Svg PrintSupport Network Concurrent)
 
 	# we need OpenGL
 	find_package( OpenGL REQUIRED )
@@ -113,11 +127,6 @@ if( APPLE )
 		${SYSTEM_CONFIGURATION}
 	)
 endif( APPLE )
-
-# -------------------------------------------------------------
-# Support for build flags
-# -------------------------------------------------------------
-include( ../../externals/IBK/CMakeLists.pri  )
 
 # -------------------------------------------------------------
 # subdirectories and subprojects

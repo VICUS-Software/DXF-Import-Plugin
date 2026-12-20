@@ -63,10 +63,8 @@ ImportDXFDialog::ImportDXFDialog(QWidget *parent) :
 									   tr("Custom center y coordinate"));
 
 	m_ui->checkBoxGeoreference->setChecked(false);
-	// The plugin links its own copy of QtExt, so the settings SIM-VICUS applies to its SmartLabels do
-	// not reach ours - read them from the host's configuration instead of overriding the user's choice.
-	QSettings hostSettings("VICUS-SOFTWARE", "VICUS");
-	QtExt::SmartLabel::setSmartLabelsVisible(hostSettings.value("ShowInfoLabels", true).toBool());
+	// The plugin links its own copy of QtExt, so the dark mode SIM-VICUS applies to its SmartLabels does
+	// not reach ours - derive it from the palette.
 	QtExt::SmartLabel::setDarkMode(qApp->palette().color(QPalette::Window).lightness() < 128);
 	setGeoreferenceInfo(QString(), false);
 	updateGeoreferenceControls();

@@ -4,11 +4,14 @@
 # Build script for building the DXFImportPlugin and all dependend libraries (Linux and macOS)
 
 # Command line options:
-#   [reldeb|release|debug]		build type
-#   [2 [1..n]]					cpu count
-#   [verbose]					enable cmake to call verbose makefiles
-#   [-DVAR=VALUE]				passed through to cmake
-#   []
+#   [reldeb|release|debug]      build type (default: reldeb)
+#   [1..n]                      cpu count (defaults to number of available cores)
+#   [gcc]                       compiler
+#   [verbose]                   enable cmake to call verbose makefiles
+#   [-DVAR=VALUE]               passed through to cmake
+#
+# Build directory (created next to this script):
+#   bb-<gcc|clang>-<debug|reldeb|release>, e.g. bb-gcc-release
 
 CMAKELISTSDIR=$(pwd)
 BUILDDIR="bb"
@@ -18,21 +21,19 @@ if [[ "$(uname)" == "Darwin" ]]; then
 	IS_MAC=1
 	PLUGIN_FILE="libDXFImportPlugin.dylib"
 	BUILD_DIR_SUFFIX="clang"
-	MAKE_CPUCOUNT="$(sysctl -n hw.ncpu)"
 	AQT_QT_KIT="macos"
 else
 	IS_MAC=0
 	PLUGIN_FILE="libDXFImportPlugin.so"
 	BUILD_DIR_SUFFIX="gcc"
-	MAKE_CPUCOUNT="8"
 	AQT_QT_KIT="gcc_64"
 fi
 
 # set defaults
 CMAKE_BUILD_TYPE=" -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo"
+BUILD_TYPE_SUFFIX="reldeb"
+MAKE_CPUCOUNT=$(nproc 2>/dev/null || sysctl -n hw.logicalcpu 2>/dev/null || echo 8)
 COMPILER=""
-SKIP_TESTS="false"
-DISABLE_GUI=0
 
 # parse parameters, except gprof and threadchecker
 for var in "$@"
@@ -45,27 +46,30 @@ do
 		continue
     fi
 
-    if [[ $var = *[[:digit:]]* ]];
+    if [[ $var =~ ^[0-9]+$ ]];
     then
 		MAKE_CPUCOUNT=$var
-		echo "Using $MAKE_CPUCOUNT CPUs for compilation"
+		echo "Using $MAKE_CPUCOUNT CPUs for compilation (user-specified)"
     fi
 
     if [[ $var = "debug"  ]];
     then
 		CMAKE_BUILD_TYPE=" -DCMAKE_BUILD_TYPE:STRING=Debug"
+		BUILD_TYPE_SUFFIX="debug"
 		echo "Debug build..."
     fi
 
     if [[ $var = "release"  ]];
     then
 		CMAKE_BUILD_TYPE=" -DCMAKE_BUILD_TYPE:STRING=Release"
+		BUILD_TYPE_SUFFIX="release"
 		echo "Release build..."
     fi
 
     if [[ $var = "reldeb"  ]];
     then
 		CMAKE_BUILD_TYPE=" -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo"
+		BUILD_TYPE_SUFFIX="reldeb"
 		echo "RelWithDebInfo build..."
     fi
 
@@ -108,7 +112,7 @@ else
 fi
 
 # create build dir if not exists
-BUILDDIR=$BUILDDIR-$BUILD_DIR_SUFFIX
+BUILDDIR=$BUILDDIR-$BUILD_DIR_SUFFIX-$BUILD_TYPE_SUFFIX
 if [ ! -d $BUILDDIR ]; then
     mkdir -p $BUILDDIR
 fi
